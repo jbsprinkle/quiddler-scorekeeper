@@ -336,6 +336,21 @@
                 </div>
             </div>
 
+            <!-- SPEED VS. GREED (1ST OUT & HAND EFFICIENCY ANALYTICS) -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-3 gap-1">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg flex items-center space-x-2">
+                            <i data-lucide="flag" class="w-5 h-5 text-emerald-600"></i>
+                            <span>Speed vs. Victory ("1st Out" & Hand Efficiency)</span>
+                        </h3>
+                        <p class="text-xs text-slate-500">Analyzed from hand-by-hand RoundLog records • Does going down first actually win?</p>
+                    </div>
+                    <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full self-start sm:self-auto" id="roundlog-coverage-badge">0 RoundLog Hands</span>
+                </div>
+                <div id="speed-vs-greed-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+            </div>
+
             <!-- TOP 5 SCORES & TOP ROUND SCORES -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
@@ -374,7 +389,7 @@
                 <div id="round-curve-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2.5"></div>
             </div>
 
-            <!-- ALL PLAYERS DASHBOARD TABLE (SORTABLE) -->
+            <!-- ALL PLAYERS DASHBOARD TABLE (SORTABLE + ROUNDLOG METRICS) -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
                 <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
                     <div>
@@ -385,14 +400,17 @@
                 <div class="overflow-x-auto custom-scrollbar">
                     <table class="w-full text-left border-collapse">
                         <thead>
-                            <tr class="bg-slate-100/70 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider select-none">
-                                <th onclick="sortDashboardPlayers('name')" class="p-3.5 cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Player Name <span class="js-dash-sort-ind" data-col="name"></span></th>
-                                <th onclick="sortDashboardPlayers('games')" class="p-3.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors"># Games Played <span class="js-dash-sort-ind" data-col="games"></span></th>
-                                <th onclick="sortDashboardPlayers('wins')" class="p-3.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Wins <span class="js-dash-sort-ind" data-col="wins"></span></th>
-                                <th onclick="sortDashboardPlayers('winRate')" class="p-3.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Win % <span class="js-dash-sort-ind" data-col="winRate"></span></th>
-                                <th onclick="sortDashboardPlayers('exactAvg')" class="p-3.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">AVG Score <span class="js-dash-sort-ind" data-col="exactAvg">▼</span></th>
-                                <th onclick="sortDashboardPlayers('highestScore')" class="p-3.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Highest Score <span class="js-dash-sort-ind" data-col="highestScore"></span></th>
-                                <th onclick="sortDashboardPlayers('longestWords')" class="p-3.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors"># Longest Word Bonuses <span class="js-dash-sort-ind" data-col="longestWords"></span></th>
+                            <tr class="bg-slate-100/70 border-b border-slate-200 text-[11px] font-semibold text-slate-600 uppercase tracking-wider select-none">
+                                <th onclick="sortDashboardPlayers('name')" class="p-3 cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Player Name <span class="js-dash-sort-ind" data-col="name"></span></th>
+                                <th onclick="sortDashboardPlayers('games')" class="p-2.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Games <span class="js-dash-sort-ind" data-col="games"></span></th>
+                                <th onclick="sortDashboardPlayers('wins')" class="p-2.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Wins <span class="js-dash-sort-ind" data-col="wins"></span></th>
+                                <th onclick="sortDashboardPlayers('winRate')" class="p-2.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Win % <span class="js-dash-sort-ind" data-col="winRate"></span></th>
+                                <th onclick="sortDashboardPlayers('exactAvg')" class="p-2.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">AVG Score <span class="js-dash-sort-ind" data-col="exactAvg">▼</span></th>
+                                <th onclick="sortDashboardPlayers('highestScore')" class="p-2.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">High <span class="js-dash-sort-ind" data-col="highestScore"></span></th>
+                                <th onclick="sortDashboardPlayers('longestWords')" class="p-2.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors"># LW <span class="js-dash-sort-ind" data-col="longestWords"></span></th>
+                                <th onclick="sortDashboardPlayers('firstOutPct')" title="Percentage of tracked rounds where player went down first" class="p-2.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">1st Out % <span class="js-dash-sort-ind" data-col="firstOutPct"></span></th>
+                                <th onclick="sortDashboardPlayers('cleanHandPct')" title="Percentage of logged rounds with zero unplayed cards" class="p-2.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Clean Hand % <span class="js-dash-sort-ind" data-col="cleanHandPct"></span></th>
+                                <th onclick="sortDashboardPlayers('avgPenalty')" title="Average unplayed penalty points lost per logged round" class="p-2.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Avg Penalty <span class="js-dash-sort-ind" data-col="avgPenalty"></span></th>
                             </tr>
                         </thead>
                         <tbody id="all-players-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -504,6 +522,21 @@
                 </div>
             </div>
 
+            <!-- DOUBLE-LETTER CARD MASTERY (QU, CL, IN, TH, ER) -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-3 gap-1">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg flex items-center space-x-2">
+                            <i data-lucide="layers" class="w-5 h-5 text-brand-600"></i>
+                            <span>Double-Letter Card Mastery (QU, CL, IN, TH, ER)</span>
+                        </h3>
+                        <p class="text-xs text-slate-500">Exact combo-card usage tracked from RoundLog hands (distinguishes <code class="bg-slate-100 px-1 rounded">th+e</code> from <code class="bg-slate-100 px-1 rounded">t+h+e</code>)</p>
+                    </div>
+                    <span class="text-xs text-slate-400 font-medium js-season-badge self-start sm:self-auto">All Years</span>
+                </div>
+                <div id="double-letter-mastery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+            </div>
+
             <!-- HARDEST & RAREST WORDS RANKING CARD -->
             <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-3 gap-2">
@@ -512,7 +545,7 @@
                             <i data-lucide="gem" class="w-5 h-5 text-purple-600"></i>
                             <span>Hardest & Rarest Words Played</span>
                         </h3>
-                        <span class="text-xs text-slate-400 font-medium">Scored using 118-card deck draw probability, all-time rarity & common-word penalty</span>
+                        <span class="text-xs text-slate-400 font-medium">Scored using exact played cards, 118-card draw odds, all-time rarity & common-word penalty</span>
                     </div>
                     <button onclick="toggleDifficultyModal(true)" class="self-start sm:self-auto inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 transition-colors shrink-0 print:hidden">
                         <i data-lucide="help-circle" class="w-3.5 h-3.5"></i><span>How It's Scored & Tester</span>
@@ -598,14 +631,14 @@
         </div>
 
         <!-- ================================================================= -->
-        <!-- TAB 4: GAME HISTORY LOG (SORTABLE)                                -->
+        <!-- TAB 4: GAME HISTORY LOG (SORTABLE & EXPANDABLE HAND INSPECTOR)    -->
         <!-- ================================================================= -->
         <div id="tab-history" class="tab-content hidden space-y-6">
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
                 <div class="p-5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <h3 class="font-bold text-slate-800 text-lg">Scoreboard Match History</h3>
-                        <p class="text-xs text-slate-500">Click any column header to sort • Click any word to open its Merriam-Webster definition</p>
+                        <p class="text-xs text-slate-500">Tap any row with a <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-brand-100 text-brand-800 font-bold text-[10px]">Cards</span> badge to inspect hand-by-hand cards & penalties • Click any word for Merriam-Webster</p>
                     </div>
                     <div class="flex items-center space-x-3 print:hidden">
                         <div class="relative">
@@ -618,6 +651,7 @@
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-slate-100/70 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider select-none">
+                                <th class="p-2 w-8"></th>
                                 <th onclick="sortHistoryTable('player')" class="p-3 cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Player <span class="js-hist-sort-ind" data-col="player"></span></th>
                                 <th onclick="sortHistoryTable('date')" class="p-3 cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Date <span class="js-hist-sort-ind" data-col="date">▼</span></th>
                                 <th onclick="sortHistoryTable('c3')" class="p-2 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">3C <span class="js-hist-sort-ind" data-col="c3"></span></th>
@@ -755,11 +789,15 @@
     <script src="quiddler-core.js"></script>
     <script>
         let gameHistory = [];
+        let roundLog = [];
+        let roundLogIndex = { byGameKey: {}, byPlayer: {}, wordContextMap: {}, trackedFirstOutGameKeys: new Set() };
+
         let cachedGlobalWordCounts = {};
         let selectedYearFilter = 'ALL';
         let isSavingGame = false;
         let toastTimer = null;
         let historySearchTimer = null;
+        let expandedHistoryRowKeys = new Set();
 
         // Lazy tab rendering state
         let activeTabId = 'active-game';
@@ -806,6 +844,11 @@
         function getFilteredHistory() {
             if (selectedYearFilter === 'ALL') return gameHistory;
             return gameHistory.filter(g => extractEntryYear(g.date) === selectedYearFilter);
+        }
+
+        function getFilteredRoundLog() {
+            if (selectedYearFilter === 'ALL') return roundLog;
+            return roundLog.filter(rr => extractEntryYear(rr.date) === selectedYearFilter);
         }
 
         function getAvailableYears() {
@@ -884,6 +927,7 @@
                 const rawRows = Array.isArray(data)
                     ? data
                     : (Array.isArray(data?.scoreboard) ? data.scoreboard : []);
+                const rawRoundLog = Array.isArray(data?.roundLog) ? data.roundLog : [];
 
                 if (rawRows.length > 0) {
                     gameHistory = rawRows.reverse().map(normalizeSheetRow);
@@ -892,13 +936,26 @@
                     const cached = safeGetItem('quiddler_history_db');
                     if (cached) gameHistory = JSON.parse(cached).map(normalizeSheetRow);
                 }
+
+                if (rawRoundLog.length > 0) {
+                    roundLog = rawRoundLog.map(normalizeRoundLogRow);
+                    safeSetItem('quiddler_round_log_db', JSON.stringify(roundLog));
+                } else {
+                    const cachedRounds = safeGetItem('quiddler_round_log_db');
+                    if (cachedRounds) roundLog = JSON.parse(cachedRounds).map(normalizeRoundLogRow);
+                }
             } catch (err) {
                 const cached = safeGetItem('quiddler_history_db');
                 if (cached) {
                     try { gameHistory = JSON.parse(cached).map(normalizeSheetRow); } catch (e) {}
                 }
+                const cachedRounds = safeGetItem('quiddler_round_log_db');
+                if (cachedRounds) {
+                    try { roundLog = JSON.parse(cachedRounds).map(normalizeRoundLogRow); } catch (e) {}
+                }
             } finally {
                 if (syncIcon) syncIcon.classList.remove('animate-spin');
+                roundLogIndex = buildRoundLogIndex(roundLog);
                 rebuildGlobalWordCountsCache();
                 renderYearFilterBars();
                 renderSetupQuickAddPlayers(false);
@@ -1063,6 +1120,29 @@
             const highScore = Math.max(...rows.map(r => r.total || 0));
             const totalLW = rows.reduce((s, r) => s + (r.longestCount || 0), 0);
 
+            // RoundLog player metrics
+            const pRounds = getFilteredRoundLog().filter(rr => rr.player === playerName);
+            let cleanHands = 0, totalPenalty = 0, trackedOutRounds = 0, firstOutWins = 0;
+            const comboCounts = { qu: 0, cl: 0, in: 0, th: 0, er: 0 };
+
+            pRounds.forEach(rr => {
+                const gKey = getNormalizedGameKey(rr.date);
+                const parsed = parseRawCardTokens(rr.rawCards);
+                if (parsed.isCleanHand) cleanHands += 1;
+                totalPenalty += parsed.unplayedPenalty;
+                parsed.playedTokens.forEach(t => {
+                    if (comboCounts[t] !== undefined) comboCounts[t] += 1;
+                });
+                if (roundLogIndex.trackedFirstOutGameKeys.has(gKey)) {
+                    trackedOutRounds += 1;
+                    if (rr.wentDownFirst) firstOutWins += 1;
+                }
+            });
+
+            const cleanPct = pRounds.length ? `${Math.round((cleanHands / pRounds.length) * 100)}%` : '—';
+            const avgPen = pRounds.length ? `${(totalPenalty / pRounds.length).toFixed(1)} pts` : '—';
+            const outPct = trackedOutRounds ? `${Math.round((firstOutWins / trackedOutRounds) * 100)}%` : '—';
+
             const roundAvgs = CARD_ROUNDS.map((rnd, idx) => {
                 let sum = 0, cnt = 0;
                 rows.forEach(r => {
@@ -1108,6 +1188,31 @@
                         <div class="text-[10px] text-slate-400">${(totalLW / gamesPlayed).toFixed(1)} / game</div>
                     </div>
                 </div>
+
+                ${pRounds.length ? `
+                <div class="p-3 rounded-xl bg-brand-50/70 border border-brand-200/80 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-brand-800">Hand-by-Hand RoundLog Profile (${pRounds.length} hands)</span>
+                        <div class="flex items-center gap-1">
+                            ${DOUBLE_LETTER_CARDS.map(c => `<span class="px-1.5 py-0.5 rounded bg-white border border-brand-200 text-[10px] font-bold text-brand-900 uppercase">${c}: ${comboCounts[c]}</span>`).join('')}
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center pt-1">
+                        <div class="bg-white rounded-lg p-2 border border-brand-100">
+                            <div class="text-[10px] font-bold text-slate-400 uppercase">1st Out %</div>
+                            <div class="text-sm font-extrabold text-emerald-700">${outPct}</div>
+                        </div>
+                        <div class="bg-white rounded-lg p-2 border border-brand-100">
+                            <div class="text-[10px] font-bold text-slate-400 uppercase">Clean Hand %</div>
+                            <div class="text-sm font-extrabold text-brand-700">${cleanPct}</div>
+                        </div>
+                        <div class="bg-white rounded-lg p-2 border border-brand-100">
+                            <div class="text-[10px] font-bold text-slate-400 uppercase">Avg Penalty</div>
+                            <div class="text-sm font-extrabold text-rose-600">${avgPen}</div>
+                        </div>
+                    </div>
+                </div>
+                ` : ''}
 
                 <div class="space-y-2">
                     <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Round-by-Round Average Curve (3C → 10C)</div>
@@ -1582,7 +1687,7 @@
                         if (pData.wentDownFirst) firstOutCount++;
                         if (roundWords.length) wordsList.push(...roundWords);
 
-                        roundRowsPayload.push({
+                        const rEntry = {
                             date: nowStr,
                             player: p,
                             round: rndObj.cards,
@@ -1592,7 +1697,9 @@
                             roundScore: sc,
                             wonLW: Boolean(pData.longest),
                             wentDownFirst: Boolean(pData.wentDownFirst)
-                        });
+                        };
+                        roundRowsPayload.push(rEntry);
+                        roundLog.push(rEntry);
                     });
 
                     const wordsStr = wordsList.join(', ');
@@ -1607,6 +1714,8 @@
                 });
 
                 safeSetItem('quiddler_history_db', JSON.stringify(gameHistory));
+                safeSetItem('quiddler_round_log_db', JSON.stringify(roundLog));
+                roundLogIndex = buildRoundLogIndex(roundLog);
                 rebuildGlobalWordCountsCache();
                 dirtyTabs.dashboard = true;
                 dirtyTabs['word-stats'] = true;
@@ -1729,14 +1838,16 @@
             `).join('');
         }
 
-        // === DASHBOARD, TROPHIES & LINEUP / MATCHUP ANALYTICS ===
+        // === DASHBOARD, TROPHIES, SPEED VS GREED & LINEUP ANALYTICS ===
         function computeFilteredPlayerLegendaryMap(filteredRows) {
             const legendaryCounts = {};
             filteredRows.forEach(g => {
                 if (!g.words || typeof g.words !== 'string') return;
                 if (!legendaryCounts[g.player]) legendaryCounts[g.player] = 0;
+                const gKey = getNormalizedGameKey(g.date);
                 g.words.split(',').map(w => w.trim().toLowerCase()).filter(Boolean).forEach(w => {
-                    if (calculateWordDifficulty(w, cachedGlobalWordCounts).tier === 'Legendary') {
+                    const ctx = roundLogIndex.wordContextMap[`${gKey}||${g.player}||${w}`];
+                    if (calculateWordDifficulty(w, cachedGlobalWordCounts, ctx?.tokens || null).tier === 'Legendary') {
                         legendaryCounts[g.player] += 1;
                     }
                 });
@@ -1763,7 +1874,7 @@
             });
 
             if (!cachedDashboardPlayers.length) {
-                tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-xs text-slate-400 italic">No player data for this period.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="10" class="p-4 text-center text-xs text-slate-400 italic">No player data for this period.</td></tr>';
                 return;
             }
 
@@ -1772,29 +1883,154 @@
                     const cmp = a.name.localeCompare(b.name);
                     return dashPlayerSortDir === 'asc' ? cmp : -cmp;
                 }
-                const diff = (a[dashPlayerSortKey] || 0) - (b[dashPlayerSortKey] || 0);
+                const valA = a[dashPlayerSortKey] ?? -1;
+                const valB = b[dashPlayerSortKey] ?? -1;
+                const diff = valA - valB;
                 return dashPlayerSortDir === 'desc' ? -diff : diff;
             });
 
             tbody.innerHTML = sorted.map(p => `
                 <tr class="hover:bg-slate-50/80 transition-colors">
-                    <td class="p-3.5 font-bold text-slate-800">
+                    <td class="p-3 font-bold text-slate-800 whitespace-nowrap">
                         <button onclick="openPlayerSpotlight('${escapeJsArg(p.name)}')" class="text-left font-bold text-brand-700 hover:text-brand-900 hover:underline flex items-center space-x-1">
                             <span>${escapeHtml(p.name)}</span>
                         </button>
                     </td>
-                    <td class="p-3.5 text-center font-semibold text-slate-600">${p.games}</td>
-                    <td class="p-3.5 text-center font-bold text-emerald-700">${p.wins}</td>
-                    <td class="p-3.5 text-center font-semibold text-slate-600">${p.winRate}%</td>
-                    <td class="p-3.5 text-center font-extrabold text-brand-600">${p.avgScore}</td>
-                    <td class="p-3.5 text-center font-bold text-amber-600">${p.highestScore}</td>
-                    <td class="p-3.5 text-center font-semibold text-slate-600">${p.longestWords}</td>
+                    <td class="p-2.5 text-center font-semibold text-slate-600">${p.games}</td>
+                    <td class="p-2.5 text-center font-bold text-emerald-700">${p.wins}</td>
+                    <td class="p-2.5 text-center font-semibold text-slate-600">${p.winRate}%</td>
+                    <td class="p-2.5 text-center font-extrabold text-brand-600">${p.avgScore}</td>
+                    <td class="p-2.5 text-center font-bold text-amber-600">${p.highestScore}</td>
+                    <td class="p-2.5 text-center font-semibold text-slate-600">${p.longestWords}</td>
+                    <td class="p-2.5 text-center font-bold ${p.firstOutPct >= 0 ? 'text-emerald-700' : 'text-slate-300'}">${p.firstOutPct >= 0 ? `${p.firstOutPct}%` : '—'}</td>
+                    <td class="p-2.5 text-center font-bold ${p.cleanHandPct >= 0 ? 'text-brand-700' : 'text-slate-300'}">${p.cleanHandPct >= 0 ? `${p.cleanHandPct}%` : '—'}</td>
+                    <td class="p-2.5 text-center font-semibold ${p.avgPenalty >= 0 ? 'text-rose-600' : 'text-slate-300'}">${p.avgPenalty >= 0 ? `-${p.avgPenalty.toFixed(1)}` : '—'}</td>
                 </tr>
             `).join('');
         }
 
+        function renderSpeedVsGreedCard(filteredRounds, gamesByKey) {
+            const badgeEl = document.getElementById('roundlog-coverage-badge');
+            const gridEl = document.getElementById('speed-vs-greed-grid');
+            if (!gridEl) return;
+
+            if (badgeEl) badgeEl.innerText = `${filteredRounds.length} RoundLog Hands`;
+
+            if (!filteredRounds.length) {
+                gridEl.innerHTML = `<div class="col-span-full text-xs text-slate-400 italic py-3 text-center">Play or sync RoundLog games to unlock 1st Out & hand efficiency analytics.</div>`;
+                return;
+            }
+
+            // Group filteredRounds by (gameKey, round)
+            const handsByGameRound = {};
+            let cleanCount = 0, totalPenalty = 0;
+
+            filteredRounds.forEach(rr => {
+                const gKey = getNormalizedGameKey(rr.date);
+                const hrKey = `${gKey}||${rr.round}`;
+                if (!handsByGameRound[hrKey]) handsByGameRound[hrKey] = [];
+                handsByGameRound[hrKey].push(rr);
+
+                const parsed = parseRawCardTokens(rr.rawCards);
+                if (parsed.isCleanHand) cleanCount += 1;
+                totalPenalty += parsed.unplayedPenalty;
+            });
+
+            // Evaluate 1st Out stats ONLY on games where WentDownFirst was tracked
+            let trackedHandsCount = 0;
+            let firstOutWonHandCount = 0;
+            let totalOpponentPenaltyWhenOut = 0;
+            const firstOutLeadsByGame = {}; // { [gameKey]: { [player]: count } }
+
+            Object.entries(handsByGameRound).forEach(([hrKey, group]) => {
+                const gKey = hrKey.split('||')[0];
+                if (!roundLogIndex.trackedFirstOutGameKeys.has(gKey)) return;
+
+                const outPlayerRow = group.find(r => r.wentDownFirst);
+                if (!outPlayerRow) return;
+
+                trackedHandsCount += 1;
+                const maxHandScore = Math.max(...group.map(r => r.roundScore || 0));
+                if ((outPlayerRow.roundScore || 0) === maxHandScore && maxHandScore > 0) {
+                    firstOutWonHandCount += 1;
+                }
+
+                // Sum unplayed penalties left in opponents' hands on that round
+                group.forEach(r => {
+                    if (r.player !== outPlayerRow.player) {
+                        totalOpponentPenaltyWhenOut += parseRawCardTokens(r.rawCards).unplayedPenalty;
+                    }
+                });
+
+                if (!firstOutLeadsByGame[gKey]) firstOutLeadsByGame[gKey] = {};
+                firstOutLeadsByGame[gKey][outPlayerRow.player] = (firstOutLeadsByGame[gKey][outPlayerRow.player] || 0) + 1;
+            });
+
+            // Game win % when leading 1st Out
+            let trackedGamesWithWinner = 0;
+            let firstOutLeaderWonGame = 0;
+            Object.entries(firstOutLeadsByGame).forEach(([gKey, counts]) => {
+                const sbGroup = gamesByKey[gKey];
+                if (!sbGroup || !sbGroup.length) return;
+                const maxOuts = Math.max(...Object.values(counts));
+                if (maxOuts <= 0) return;
+                const topOutPlayers = Object.keys(counts).filter(p => counts[p] === maxOuts);
+                const maxGameScore = Math.max(...sbGroup.map(r => r.total || 0));
+                const gameWinners = sbGroup.filter(r => (r.total || 0) === maxGameScore).map(r => r.player);
+
+                trackedGamesWithWinner += 1;
+                if (topOutPlayers.some(p => gameWinners.includes(p))) {
+                    firstOutLeaderWonGame += 1;
+                }
+            });
+
+            const gameWinPctWhenOutLeader = trackedGamesWithWinner
+                ? `${Math.round((firstOutLeaderWonGame / trackedGamesWithWinner) * 100)}%`
+                : 'Tracking Live';
+            const gameWinSub = trackedGamesWithWinner
+                ? `${firstOutLeaderWonGame}/${trackedGamesWithWinner} tracked matches won`
+                : 'Play new games to build sample';
+
+            const roundWinPctWhenOut = trackedHandsCount
+                ? `${Math.round((firstOutWonHandCount / trackedHandsCount) * 100)}%`
+                : 'Tracking Live';
+            const roundWinSub = trackedHandsCount
+                ? `${firstOutWonHandCount}/${trackedHandsCount} 1st-out hands top scored`
+                : 'Tracks live 1st Out toggles';
+
+            const avgOppPenalty = trackedHandsCount
+                ? `${(totalOpponentPenaltyWhenOut / trackedHandsCount).toFixed(1)} pts`
+                : '—';
+            const cleanHandRate = `${Math.round((cleanCount / filteredRounds.length) * 100)}%`;
+            const avgHandPen = `${(totalPenalty / filteredRounds.length).toFixed(1)} pts`;
+
+            gridEl.innerHTML = `
+                <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-1">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">Game Win % (1st Out Leader)</div>
+                    <div class="text-xl font-extrabold text-slate-900">${gameWinPctWhenOutLeader}</div>
+                    <div class="text-[11px] text-slate-500">${gameWinSub}</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-brand-50/70 border border-brand-200/80 space-y-1">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-brand-800">Round Win % When 1st Out</div>
+                    <div class="text-xl font-extrabold text-slate-900">${roundWinPctWhenOut}</div>
+                    <div class="text-[11px] text-slate-500">${roundWinSub}</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-1">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">Opponent Penalty Inflicted</div>
+                    <div class="text-xl font-extrabold text-slate-900">${avgOppPenalty}</div>
+                    <div class="text-[11px] text-slate-500">Avg table penalty trapped on 1st Out</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-purple-50/70 border border-purple-200/80 space-y-1">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-purple-800">Clean Hand Rate</div>
+                    <div class="text-xl font-extrabold text-slate-900">${cleanHandRate}</div>
+                    <div class="text-[11px] text-slate-500">0 unplayed cards • Avg loss: ${avgHandPen}</div>
+                </div>
+            `;
+        }
+
         function renderDashboard() {
             const rows = getFilteredHistory();
+            const filteredRounds = getFilteredRoundLog();
             const isAllYears = selectedYearFilter === 'ALL';
 
             document.getElementById('dashboard-trophy-title').innerText = isAllYears ? 'All-Time Trophy Case' : `${selectedYearFilter} Trophy Case`;
@@ -1854,12 +2090,33 @@
                 });
             });
 
+            // Aggregate RoundLog stats per player
+            const rlPlayerMap = {};
+            filteredRounds.forEach(rr => {
+                if (!rr.player) return;
+                if (!rlPlayerMap[rr.player]) {
+                    rlPlayerMap[rr.player] = { hands: 0, cleanHands: 0, penaltySum: 0, trackedOutHands: 0, firstOutCount: 0 };
+                }
+                const rp = rlPlayerMap[rr.player];
+                const parsed = parseRawCardTokens(rr.rawCards);
+                rp.hands += 1;
+                if (parsed.isCleanHand) rp.cleanHands += 1;
+                rp.penaltySum += parsed.unplayedPenalty;
+
+                const gKey = getNormalizedGameKey(rr.date);
+                if (roundLogIndex.trackedFirstOutGameKeys.has(gKey)) {
+                    rp.trackedOutHands += 1;
+                    if (rr.wentDownFirst) rp.firstOutCount += 1;
+                }
+            });
+
             document.getElementById('stat-total-players').innerText = Object.keys(playerStatsMap).length;
             document.getElementById('stat-all-time-high').innerText = highGameScore;
             document.getElementById('stat-avg-score').innerText = rows.length ? Math.round(totalScoreSum / rows.length) : 0;
 
             cachedDashboardPlayers = Object.keys(playerStatsMap).map(name => {
                 const st = playerStatsMap[name];
+                const rp = rlPlayerMap[name];
                 const wins = winsMap[name] || 0;
                 return {
                     name,
@@ -1871,11 +2128,16 @@
                     highestScore: st.highestScore,
                     longestWords: st.longestWords,
                     legendaryWords: legendaryByPlayer[name] || 0,
-                    avgRound10: st.r10Cnt ? (st.r10Sum / st.r10Cnt).toFixed(1) : '0.0'
+                    avgRound10: st.r10Cnt ? (st.r10Sum / st.r10Cnt).toFixed(1) : '0.0',
+                    loggedHands: rp ? rp.hands : 0,
+                    firstOutPct: rp && rp.trackedOutHands > 0 ? Math.round((rp.firstOutCount / rp.trackedOutHands) * 100) : -1,
+                    cleanHandPct: rp && rp.hands > 0 ? Math.round((rp.cleanHands / rp.hands) * 100) : -1,
+                    avgPenalty: rp && rp.hands > 0 ? parseFloat((rp.penaltySum / rp.hands).toFixed(1)) : -1
                 };
             });
 
             renderDashboardTrophies(cachedDashboardPlayers, bestSingleRound);
+            renderSpeedVsGreedCard(filteredRounds, gamesByKey);
 
             const top5Games = [...rows].sort((a, b) => b.total - a.total).slice(0, 5);
             document.getElementById('top-5-games-list').innerHTML = top5Games.length ? top5Games.map((item, idx) => `
@@ -1940,6 +2202,12 @@
             const winChamp = [...pool].sort((a, b) => b.winRate - a.winRate || b.wins - a.wins)[0];
             const closer = [...pool].sort((a, b) => parseFloat(b.avgRound10) - parseFloat(a.avgRound10))[0];
 
+            // RoundLog trophies
+            const cleanPool = list.filter(p => p.loggedHands >= 8 && p.cleanHandPct >= 0);
+            const cleanest = cleanPool.length ? [...cleanPool].sort((a, b) => b.cleanHandPct - a.cleanHandPct)[0] : null;
+            const speedPool = list.filter(p => p.firstOutPct >= 0);
+            const speedDemon = speedPool.length ? [...speedPool].sort((a, b) => b.firstOutPct - a.firstOutPct)[0] : null;
+
             const trophies = [
                 { icon: 'gem', title: 'Most Legendary Words', holder: mostLeg?.legendaryWords > 0 ? mostLeg.name : '-', detail: mostLeg?.legendaryWords > 0 ? `${mostLeg.legendaryWords} Legendary word${mostLeg.legendaryWords === 1 ? '' : 's'}` : '0 Legendary words yet' },
                 { icon: 'award', title: 'Most Longest Words', holder: mostLW.name, detail: `${mostLW.longestWords} LW bonuses` },
@@ -1947,7 +2215,9 @@
                 { icon: 'zap', title: 'Highest Single Round', holder: bestSingleRound.player, detail: `${bestSingleRound.score} pts (${bestSingleRound.roundLabel})` },
                 { icon: 'crown', title: 'Season High Game', holder: highRoller.name, detail: `${highRoller.highestScore} pts record` },
                 { icon: 'medal', title: 'Highest Win Rate', holder: winChamp.name, detail: `${winChamp.winRate}% (${winChamp.wins}/${winChamp.games} wins)` },
-                { icon: 'flame', title: '10-Card Closer', holder: closer.name, detail: `${closer.avgRound10} avg pts in R8` }
+                { icon: 'flame', title: '10-Card Closer', holder: closer.name, detail: `${closer.avgRound10} avg pts in R8` },
+                { icon: 'sparkles', title: 'Cleanest Hand', holder: cleanest ? cleanest.name : 'Tracking Live', detail: cleanest ? `${cleanest.cleanHandPct}% zero-leftover hands` : 'Min. 8 logged rounds' },
+                { icon: 'flag', title: 'Speed Demon (1st Out)', holder: speedDemon ? speedDemon.name : 'Tracking Live', detail: speedDemon ? `${speedDemon.firstOutPct}% rounds out first` : 'Play tracked games to unlock' }
             ];
 
             grid.innerHTML = trophies.map(t => `
@@ -2167,9 +2437,61 @@
             `).join('') : '<div class="text-xs text-slate-400 italic py-3 text-center">Not enough head-to-head games yet.</div>';
         }
 
-        // === WORD ANALYTICS & DIFFICULTY BREAKDOWN ===
+        // === WORD ANALYTICS, DOUBLE-LETTER MASTERY & DIFFICULTY BREAKDOWN ===
+        function renderDoubleLetterMastery(filteredRounds) {
+            const grid = document.getElementById('double-letter-mastery-grid');
+            if (!grid) return;
+
+            if (!filteredRounds.length) {
+                grid.innerHTML = `<div class="col-span-full text-xs text-slate-400 italic py-3 text-center">No RoundLog card records for this period yet.</div>`;
+                return;
+            }
+
+            const stats = {};
+            DOUBLE_LETTER_CARDS.forEach(c => {
+                stats[c] = { count: 0, roundScoreSum: 0, byPlayer: {}, sampleWord: '' };
+            });
+
+            filteredRounds.forEach(rr => {
+                const parsed = parseRawCardTokens(rr.rawCards);
+                parsed.words.forEach(wObj => {
+                    wObj.tokens.forEach(t => {
+                        if (!stats[t]) return;
+                        stats[t].count += 1;
+                        stats[t].roundScoreSum += (rr.roundScore || 0);
+                        stats[t].byPlayer[rr.player] = (stats[t].byPlayer[rr.player] || 0) + 1;
+                        if (!stats[t].sampleWord || wObj.word.length > stats[t].sampleWord.length) {
+                            stats[t].sampleWord = wObj.word;
+                        }
+                    });
+                });
+            });
+
+            grid.innerHTML = DOUBLE_LETTER_CARDS.map(card => {
+                const st = stats[card];
+                const ptsVal = LETTER_VALUES[card];
+                const avgRnd = st.count ? (st.roundScoreSum / st.count).toFixed(1) : '0.0';
+                const topLeader = Object.entries(st.byPlayer).sort((a, b) => b[1] - a[1])[0];
+                return `
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 rounded-lg bg-brand-900 text-amber-300 font-extrabold text-sm uppercase tracking-wider">${card.toUpperCase()}</span>
+                            <span class="text-[11px] font-bold text-slate-400">${ptsVal} pts</span>
+                        </div>
+                        <div class="text-lg font-extrabold text-slate-900">${st.count} <span class="text-xs font-normal text-slate-500">plays</span></div>
+                        <div class="text-[11px] text-slate-600">Avg Round: <strong>${avgRnd} pts</strong></div>
+                        <div class="text-[11px] text-brand-700 font-semibold truncate">${topLeader ? `Top: ${escapeHtml(topLeader[0])} (${topLeader[1]}x)` : 'No plays yet'}</div>
+                        ${st.sampleWord ? `<div class="text-[10px] text-slate-400 uppercase truncate">Ex: ${renderClickableWordLink(st.sampleWord)}</div>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
         function renderWordAnalytics() {
             const rows = getFilteredHistory();
+            const filteredRounds = getFilteredRoundLog();
+            renderDoubleLetterMastery(filteredRounds);
+
             const seasonWordCounts = {};
             const seasonWordPlayers = {};
             const longestWordsRecords = [];
@@ -2182,7 +2504,8 @@
                 const wordsArray = g.words.split(',').map(w => w.trim().toLowerCase()).filter(Boolean);
                 if (!wordsArray.length) return;
 
-                parsedEntries.push({ player: g.player, date: g.date, words: wordsArray });
+                const gKey = getNormalizedGameKey(g.date);
+                parsedEntries.push({ player: g.player, date: g.date, gKey, words: wordsArray });
                 if (!playerWordData[g.player]) {
                     playerWordData[g.player] = {
                         totalWords: 0, totalChars: 0, totalBaseCardPts: 0, totalDifficulty: 0,
@@ -2194,6 +2517,7 @@
                 const pStats = playerWordData[g.player];
 
                 wordsArray.forEach(w => {
+                    const ctx = roundLogIndex.wordContextMap[`${gKey}||${g.player}||${w}`];
                     totalWords += 1;
                     seasonWordCounts[w] = (seasonWordCounts[w] || 0) + 1;
                     if (!seasonWordPlayers[w]) seasonWordPlayers[w] = new Set();
@@ -2201,10 +2525,18 @@
 
                     pStats.totalWords += 1;
                     pStats.totalChars += w.length;
-                    pStats.totalBaseCardPts += getWordBaseCardPoints(w);
+                    pStats.totalBaseCardPts += getWordBaseCardPoints(w, ctx?.tokens || null);
                     pStats.wordFreq[w] = (pStats.wordFreq[w] || 0) + 1;
-                    pStats.wordsPlayedList.push(w);
-                    longestWordsRecords.push({ word: w, length: w.length, player: g.player, date: g.date });
+                    pStats.wordsPlayedList.push({ word: w, tokens: ctx?.tokens || null });
+
+                    longestWordsRecords.push({
+                        word: w,
+                        length: w.length,
+                        player: g.player,
+                        date: g.date,
+                        round: ctx?.round || 0,
+                        wonLW: Boolean(ctx?.wonLW)
+                    });
                 });
             });
 
@@ -2215,8 +2547,10 @@
 
             const allTierTotals = { Legendary: 0, Epic: 0, Rare: 0, Common: 0 };
             Object.values(playerWordData).forEach(pStats => {
-                pStats.wordsPlayedList.forEach(w => {
-                    const diff = difficultyByWord[w];
+                pStats.wordsPlayedList.forEach(item => {
+                    const diff = item.tokens
+                        ? calculateWordDifficulty(item.word, cachedGlobalWordCounts, item.tokens)
+                        : difficultyByWord[item.word];
                     pStats.totalDifficulty += diff.score;
                     if (pStats.tierCounts[diff.tier] !== undefined) {
                         pStats.tierCounts[diff.tier] += 1;
@@ -2232,17 +2566,19 @@
                 entry.words.forEach(w => {
                     if (seenHardest.has(w)) return;
                     seenHardest.add(w);
-                    const diff = difficultyByWord[w];
+                    const ctx = roundLogIndex.wordContextMap[`${entry.gKey}||${entry.player}||${w}`];
+                    const diff = calculateWordDifficulty(w, cachedGlobalWordCounts, ctx?.tokens || null);
                     if (diff.isCommonWord) return;
                     difficultyRecords.push({
                         word: w, score: diff.score, tier: diff.tier, badgeClass: diff.badgeClass,
-                        breakdown: diff.breakdown, player: entry.player
+                        breakdown: diff.breakdown, player: entry.player,
+                        round: ctx?.round || 0, wonLW: Boolean(ctx?.wonLW)
                     });
                 });
             });
 
             const sortedLongest = longestWordsRecords
-                .sort((a, b) => b.length - a.length)
+                .sort((a, b) => b.length - a.length || (b.wonLW ? 1 : 0) - (a.wonLW ? 1 : 0))
                 .filter((item, idx, self) => idx === self.findIndex(t => t.word === item.word && t.player === item.player))
                 .slice(0, 10);
 
@@ -2265,6 +2601,8 @@
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="font-extrabold text-sm text-slate-800 uppercase tracking-wide">${renderClickableWordLink(item.word)}</span>
                                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${item.badgeClass} shrink-0">${item.tier}</span>
+                                ${item.round ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">${item.round}C</span>` : ''}
+                                ${item.wonLW ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-300 text-brand-900">LW +10</span>` : ''}
                             </div>
                             <div class="text-[11px] text-slate-500 leading-snug mt-0.5 break-words">${escapeHtml(item.player)} • ${escapeHtml(item.breakdown)}</div>
                         </div>
@@ -2292,15 +2630,19 @@
             `).join('') : '<div class="text-xs text-slate-400 italic py-4 text-center">No words recorded for this period.</div>';
 
             document.getElementById('longest-words-list').innerHTML = sortedLongest.length ? sortedLongest.map((item, idx) => `
-                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                    <div class="flex items-center space-x-3">
-                        <span class="w-6 h-6 rounded-full bg-amber-400 text-brand-900 font-extrabold flex items-center justify-center text-xs">#${idx + 1}</span>
-                        <div>
-                            <div class="font-extrabold text-sm text-slate-800 uppercase tracking-wide">${renderClickableWordLink(item.word)}</div>
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100 gap-2">
+                    <div class="flex items-center space-x-3 min-w-0">
+                        <span class="w-6 h-6 rounded-full bg-amber-400 text-brand-900 font-extrabold flex items-center justify-center text-xs shrink-0">#${idx + 1}</span>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="font-extrabold text-sm text-slate-800 uppercase tracking-wide">${renderClickableWordLink(item.word)}</span>
+                                ${item.round ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">${item.round}C</span>` : ''}
+                                ${item.wonLW ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-300 text-brand-900">LW +10</span>` : ''}
+                            </div>
                             <div class="text-[11px] text-slate-400">${escapeHtml(item.player)} • ${item.date}</div>
                         </div>
                     </div>
-                    <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-brand-100 text-brand-700">${item.length} letters</span>
+                    <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-brand-100 text-brand-700 shrink-0">${item.length} letters</span>
                 </div>
             `).join('') : '<div class="text-xs text-slate-400 italic py-4 text-center">No words recorded for this period.</div>';
 
@@ -2455,7 +2797,7 @@
             tbody.innerHTML = summaryRow + playerRowsHtml;
         }
 
-        // === GAME HISTORY (SORTABLE & SEARCHABLE) ===
+        // === GAME HISTORY (SORTABLE, SEARCHABLE & EXPANDABLE HAND INSPECTOR) ===
         function formatHistoryWordsList(wordsStr) {
             if (!wordsStr || typeof wordsStr !== 'string') {
                 return '<span class="text-slate-300 italic">None recorded</span>';
@@ -2468,6 +2810,13 @@
         function onHistorySearchInput() {
             if (historySearchTimer) clearTimeout(historySearchTimer);
             historySearchTimer = setTimeout(() => renderHistoryTable(), 150);
+        }
+
+        function toggleHistoryRowExpand(rowKey) {
+            if (expandedHistoryRowKeys.has(rowKey)) expandedHistoryRowKeys.delete(rowKey);
+            else expandedHistoryRowKeys.add(rowKey);
+            renderHistoryTable();
+            lucide.createIcons();
         }
 
         function sortHistoryTable(colKey) {
@@ -2496,6 +2845,50 @@
             return 0;
         }
 
+        function renderHistoryExpandedHandDetails(playerName, gKey) {
+            const gameRounds = (roundLogIndex.byGameKey[gKey] || []).filter(r => r.player === playerName);
+            if (!gameRounds.length) {
+                return `<div class="p-3 text-xs text-slate-400 italic">Hand-by-hand card logs were not recorded for matches prior to 2026.</div>`;
+            }
+
+            return `
+                <div class="p-3.5 bg-slate-50/90 border-t border-b border-brand-200/70 space-y-2">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-brand-800 flex items-center justify-between">
+                        <span>Hand-by-Hand Breakdown • ${escapeHtml(playerName)}</span>
+                        <span class="text-slate-400 font-semibold">Played cards • Red = Unplayed penalty</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                        ${gameRounds.map(rr => {
+                            const parsed = parseRawCardTokens(rr.rawCards);
+                            const wordsHtml = parsed.words.length
+                                ? parsed.words.map(w => renderClickableWordLink(w.word.toUpperCase(), 'font-extrabold text-slate-800')).join(' & ')
+                                : '<span class="text-slate-400 italic">No valid words</span>';
+                            const unplayedHtml = parsed.unplayedTokens.length
+                                ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[10px]">-${parsed.unplayedTokens.join(' -').toUpperCase()} (-${parsed.unplayedPenalty})</span>`
+                                : '<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px]">Clean</span>';
+                            return `
+                                <div class="p-2.5 rounded-xl bg-white border ${rr.wonLW ? 'border-amber-300' : 'border-slate-200/80'} space-y-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[11px] font-extrabold text-slate-500">${rr.round} Cards</span>
+                                        <div class="flex items-center gap-1">
+                                            ${rr.wentDownFirst ? '<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold text-[9px]">1st Out</span>' : ''}
+                                            ${rr.wonLW ? '<span class="px-1.5 py-0.5 rounded bg-amber-400 text-brand-900 font-extrabold text-[9px]">LW +10</span>' : ''}
+                                            <span class="text-xs font-extrabold text-brand-700">${rr.roundScore} pts</span>
+                                        </div>
+                                    </div>
+                                    <div class="text-xs truncate">${wordsHtml}</div>
+                                    <div class="flex items-center justify-between pt-0.5">
+                                        <code class="text-[10px] text-slate-400 truncate max-w-[130px]">${escapeHtml(rr.rawCards || '-')}</code>
+                                        ${unplayedHtml}
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
         function renderHistoryTable() {
             document.querySelectorAll('.js-hist-sort-ind').forEach(sp => {
                 sp.innerText = sp.getAttribute('data-col') === historySortKey ? (historySortDir === 'desc' ? '▼' : '▲') : '';
@@ -2522,18 +2915,47 @@
                 return historySortDir === 'desc' ? -diff : diff;
             });
 
-            document.getElementById('history-tbody').innerHTML = filtered.length ? filtered.map(g => `
-                <tr class="hover:bg-slate-50 transition-colors">
-                    <td class="p-3 font-bold text-slate-800">
-                        <button onclick="openPlayerSpotlight('${escapeJsArg(g.player)}')" class="text-left font-bold text-brand-700 hover:text-brand-900 hover:underline">${escapeHtml(g.player)}</button>
-                    </td>
-                    <td class="p-3 text-xs text-slate-500 whitespace-nowrap">${g.date}</td>
-                    ${[0,1,2,3,4,5,6,7].map(i => `<td class="p-2 text-center text-xs">${g.scores[i] !== undefined ? g.scores[i] : '-'}</td>`).join('')}
-                    <td class="p-2 text-center text-xs font-semibold text-amber-600">${g.longestCount || 0}</td>
-                    <td class="p-3 text-right font-extrabold text-brand-700 text-base">${g.total}</td>
-                    <td class="p-3 text-xs text-slate-600 font-medium">${formatHistoryWordsList(g.words)}</td>
-                </tr>
-            `).join('') : '<tr><td colspan="13" class="p-4 text-center text-xs text-slate-400 italic">No matching records found.</td></tr>';
+            document.getElementById('history-tbody').innerHTML = filtered.length ? filtered.map(g => {
+                const gKey = getNormalizedGameKey(g.date);
+                const rowKey = `${gKey}||${g.player}`;
+                const playerRounds = (roundLogIndex.byGameKey[gKey] || []).filter(r => r.player === g.player);
+                const hasRounds = playerRounds.length > 0;
+                const isExpanded = expandedHistoryRowKeys.has(rowKey);
+
+                // Map round number -> roundLog row so LW +10 rounds can be highlighted directly in the 3C..10C cells
+                const rlByCardNum = {};
+                playerRounds.forEach(r => { rlByCardNum[r.round] = r; });
+
+                const mainRow = `
+                    <tr onclick="${hasRounds ? `toggleHistoryRowExpand('${escapeJsArg(rowKey)}')` : ''}" class="${hasRounds ? 'cursor-pointer hover:bg-brand-50/40' : 'hover:bg-slate-50'} transition-colors">
+                        <td class="p-2 text-center text-slate-400">
+                            ${hasRounds ? `<i data-lucide="${isExpanded ? 'chevron-down' : 'chevron-right'}" class="w-4 h-4 text-brand-600 inline"></i>` : ''}
+                        </td>
+                        <td class="p-3 font-bold text-slate-800 whitespace-nowrap">
+                            <button onclick="event.stopPropagation(); openPlayerSpotlight('${escapeJsArg(g.player)}')" class="text-left font-bold text-brand-700 hover:text-brand-900 hover:underline">${escapeHtml(g.player)}</button>
+                            ${hasRounds ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-brand-50 text-brand-700 border border-brand-200 font-bold text-[9px] uppercase">Cards</span>' : ''}
+                        </td>
+                        <td class="p-3 text-xs text-slate-500 whitespace-nowrap">${g.date}</td>
+                        ${[0,1,2,3,4,5,6,7].map(i => {
+                            const cardNum = i + 3;
+                            const rl = rlByCardNum[cardNum];
+                            const cellCls = rl?.wonLW
+                                ? 'bg-amber-100/80 text-brand-900 font-extrabold rounded'
+                                : '';
+                            return `<td class="p-2 text-center text-xs"><span class="px-1.5 py-0.5 ${cellCls}">${g.scores[i] !== undefined ? g.scores[i] : '-'}</span></td>`;
+                        }).join('')}
+                        <td class="p-2 text-center text-xs font-semibold text-amber-600">${g.longestCount || 0}</td>
+                        <td class="p-3 text-right font-extrabold text-brand-700 text-base">${g.total}</td>
+                        <td class="p-3 text-xs text-slate-600 font-medium">${formatHistoryWordsList(g.words)}</td>
+                    </tr>
+                `;
+
+                const detailRow = isExpanded
+                    ? `<tr><td colspan="14" class="p-0">${renderHistoryExpandedHandDetails(g.player, gKey)}</td></tr>`
+                    : '';
+
+                return mainRow + detailRow;
+            }).join('') : '<tr><td colspan="14" class="p-4 text-center text-xs text-slate-400 italic">No matching records found.</td></tr>';
         }
     </script>
 </body>

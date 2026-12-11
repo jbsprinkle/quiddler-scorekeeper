@@ -1,5 +1,5 @@
 // ============================================================================
-// quiddler-core.js — Shared Rules, Deck Odds, Word Difficulty & Helpers
+// quiddler-core.js — Shared Rules, Deck Odds, RoundLog Engine & Helpers
 // ============================================================================
 
 const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwR5kPGu9Y_CvexfRQcBRyDTE2M2_BHRcpy452MjOqk1-f-aI3YaBKIO-mJq9HWGFhp_Q/exec';
@@ -13,14 +13,14 @@ const LETTER_VALUES = {
 
 const QUIDDLER_DECK_SIZE = 118;
 const QUIDDLER_DECK_COUNTS = {
-    e: 12,
-    a: 10,
-    i: 8, o: 8,
+    e: 12, a: 10, i: 8, o: 8,
     l: 6, n: 6, r: 6, s: 6, t: 6, u: 6, y: 6,
     d: 4, g: 4, h: 4, m: 4, p: 4,
     b: 2, c: 2, f: 2, j: 2, k: 2, q: 2, v: 2, w: 2, x: 2, z: 2,
     qu: 2, cl: 2, in: 2, th: 2, er: 2
 };
+
+const DOUBLE_LETTER_CARDS = ['qu', 'cl', 'in', 'th', 'er'];
 
 const CARD_ROUNDS = [3, 4, 5, 6, 7, 8, 9, 10].map((cards, id) => ({
     id,
@@ -28,388 +28,561 @@ const CARD_ROUNDS = [3, 4, 5, 6, 7, 8, 9, 10].map((cards, id) => ({
     label: `${cards} Cards`
 }));
 
-const COMMON_ENGLISH_WORDS = new Set((
-    'a about above accept account across act action active activity actor actual add address admit adult advance advice ' +
-    'affair affect afford afraid after afternoon again against age agency agent ago agree ahead aid aim air airport alarm ' +
-    'album alive all allow almost alone along already also alter although always am among amount ancient and anger angle ' +
-    'angry animal ankle announce annual another answer any anybody anyone anything anyway anywhere apart apartment appear ' +
-    'apple apply appoint approach area argue arm army around arrange arrest arrive art article artist as ash aside ask ' +
-    'asleep assist assume assure at attack attempt attend attention attitude attract aunt author auto available average ' +
-    'avoid awake award aware away awful baby back background bad bag bake balance ball ban band bank bar bare barely barn ' +
-    'base baseball basic basis basket bath bathe battle be beach bean bear beat beautiful beauty because become bed bedroom ' +
-    'bee beef beer before beg begin beginning behave behavior behind being belief believe bell belong below belt bench bend ' +
-    'beneath benefit beside besides best bet better between beyond bicycle big bike bill bin bind bird birth birthday bit ' +
-    'bite bitter black blade blame blank blanket blind block blood blow blue board boat body boil bomb bone book boot border ' +
-    'bore born borrow boss both bother bottle bottom bound bowl box boy brain branch brand brave bread break breakfast breast ' +
-    'breath breathe brick bridge brief bright bring broad broke broken brother brown brush bucket budget build building ' +
-    'bullet bunch burn burst bury bus bush business busy but butter button buy buyer by cabin cabinet cable cage cake calculate ' +
-    'call calm camera camp campaign can cancel cancer candidate candy cap capable capital captain capture car card care career ' +
-    'careful carry case cash cast cat catch cause ceiling celebrate cell center central century certain chain chair challenge ' +
-    'champion chance change channel chapter character charge charity chart chase cheap check cheek cheer cheese chef chemical ' +
-    'chest chicken chief child children chimney chin chip chocolate choice choose church cigarette circle citizen city civil ' +
-    'claim class classic classroom clean clear clerk clever client cliff climate climb clock close closed closely closet ' +
-    'cloth clothe clothes clothing cloud club coach coal coast coat coffee coin cold collar collect college color column ' +
-    'combine come comfort comfortable command comment common communicate community company compare compete complain complete ' +
-    'computer concern condition conduct confirm connect consider consist constant construct contact contain content contest ' +
-    'continue contract control cook cookie cool copy corn corner correct cost cottage cotton couch could count country ' +
-    'county couple courage course court cousin cover cow crack craft crash crazy cream create creature credit crew crime ' +
-    'crisis critic crop cross crowd cruel cry culture cup cure curious current curtain curve custom customer cut cute cycle ' +
-    'dad daily damage dance danger dangerous dare dark darkness data date daughter dawn day dead deal dear death debate ' +
-    'debt decade decide decision declare deep defeat defend defense degree delay deliver demand deny department depend ' +
-    'depth describe desert deserve design desire desk detail determine develop device devil diamond did die diet differ ' +
-    'difference different difficult difficulty dig dinner direct direction director dirt dirty disagree disappear disaster ' +
-    'discover discuss disease dish dismiss display distance distant divide do doctor document dog dollar door double ' +
-    'doubt down dozen drag draw drawer dream dress drink drive driver drop drug dry duck due dull during dust duty each ' +
-    'eager ear early earn earth ease easily east eastern easy eat edge educate education effect effective effort egg eight ' +
-    'either elder elect electric element else email embarrass emerge emotion emphasize employ employee employer empty enable ' +
-    'encourage end enemy energy engage engine engineer enjoy enormous enough enter entire entrance entry environment equal ' +
-    'equipment escape especially essay essential establish estate estimate even evening event eventually ever every everybody ' +
-    'everyone everything everywhere evidence evil exact examine example excellent except exchange excite excitement excuse ' +
-    'exercise exist exit expect expensive experience experiment expert explain explode explore express extend extra extreme ' +
-    'eye face fact factor factory fail failure fair fairly faith fall false familiar family famous fan fancy far farm ' +
-    'farmer fashion fast fat father fault favor favorite fear feature feed feel feeling fellow female fence festival few ' +
-    'field fierce fight figure file fill film final finally finance find fine finger finish fire firm first fish fit ' +
-    'five fix flag flame flash flat flavor flight float flood floor flour flow flower fly focus fold folk follow food fool ' +
-    'foot football for force foreign forest forever forget forgive fork form formal former forward found foundation four ' +
-    'frame free freedom freeze fresh friend friendly friendship from front fruit fuel full fully fun function funny fur ' +
-    'furniture further future gain game garage garden gas gate gather general generally generate generation gentle gentleman ' +
-    'get ghost giant gift girl give glad glass glove go goal god gold golden good goodbye government grab grade gradual ' +
-    'grain grand grandfather grandmother grant grass grateful gray great green greet ground group grow growth guard guess ' +
-    'guest guide guilty gun guy habit hair half hall hand handle hang happen happily happiness happy harbor hard hardly ' +
-    'harm hat hate have he head health healthy hear heart heat heaven heavy height hello help helpful her here hero herself ' +
-    'hide high highly hill him himself hip hire his history hit hold hole holiday home honest honey honor hope horse hospital ' +
-    'host hot hotel hour house household how however huge human humor hundred hungry hunt hurry hurt husband ice idea ideal ' +
-    'identify if ignore ill illness image imagine immediate immediately impact important impossible improve in inch include ' +
-    'income increase indeed independent indicate individual industry inform information initial injure injury inner innocent ' +
-    'inside insist inspect instead instruct instruction instrument insurance intend interest interesting internal international ' +
-    'internet interview into introduce invent invest investigate invite iron is island issue it item its itself jacket jam ' +
-    'jar jaw jeans jet job join joint joke journey joy judge judgment juice jump junior just justice keep key kick kid kill ' +
-    'kind king kiss kitchen knee knife knock know knowledge lab label labor lack lady lake lamp land landscape language large ' +
-    'largely last late later laugh law lawyer lay layer lazy lead leader leaf league lean learn least leather leave lecture ' +
-    'left leg legal lemon lend length less lesson let letter level library lie life lift light like likely limit line link ' +
-    'lip list listen literature little live load local lock log lonely long look loose lose loss lost lot loud love lovely ' +
-    'low luck lucky lunch machine mad magazine mail main mainly maintain major majority make male mall man manage management ' +
-    'manager manner many map march mark market marriage marry mass master match material matter may maybe me meal mean meaning ' +
-    'measure meat medical medicine meet meeting member memory mention menu mere message metal method middle might mile milk ' +
-    'million mind mine mineral minister minor minute mirror miss mistake mix mixture mobile mode model modern mom moment ' +
-    'money monitor month mood moon moral more morning most mostly mother motion motor mountain mouse mouth move movement ' +
-    'movie much mud multiple murder muscle music musical must my myself mystery nail name narrow nation national native ' +
-    'natural naturally nature near nearby nearly neat necessary neck need negative neighbor neighborhood neither nerve nervous ' +
-    'net network never new news newspaper next nice night nine no nobody noise none nor normal normally north northern nose ' +
-    'not note nothing notice novel now nowhere number nurse nut object observe obtain obvious occasion occur ocean of off ' +
-    'offer office officer official often oil ok okay old on once one only onto open operate operation opinion opponent ' +
-    'opportunity oppose opposite option or orange order ordinary organize original other otherwise ought our ourselves out ' +
-    'outside oven over overall overcome owe own owner pack package page pain painful paint painter pair pale pan panel ' +
-    'pants paper parent park part particular particularly partner party pass passage passenger past path patient pattern pause ' +
-    'pay payment peace peaceful pen pencil people pepper per percent perfect perfectly perform performance perhaps period ' +
-    'permanent permission permit person personal personally persuade pet phone photo photograph physical piano pick picture ' +
-    'pie piece pig pile pilot pin pink pipe pitch place plain plan plane planet plant plastic plate platform play player ' +
-    'pleasant please pleasure plenty plus pocket poem poet point police policy polite political politics pool poor pop popular ' +
-    'population port portion position positive possess possible possibly post pot potato pound pour powder power powerful ' +
-    'practical practice praise pray prayer prefer prepare presence present preserve press pressure pretty prevent previous ' +
-    'price pride primary prince princess print prior prison prisoner private prize probably problem procedure process produce ' +
-    'product production profession professional professor profit program progress project promise promote proof proper properly ' +
-    'property protect protection proud prove provide public pull pump punish pupil purchase pure purpose push put quality ' +
-    'quarter queen question quick quickly quiet quietly quit quite race radio rail rain raise range rapid rapidly rare ' +
-    'rarely rate rather reach react reaction read reader ready real reality realize really reason reasonable recall receive ' +
-    'recent recently recognize recommend record recover red reduce refer reflect refuse regard region regular regularly ' +
-    'reject relate relation relationship relative relax release relevant relief relieve religion religious rely remain ' +
-    'remember remind remote remove rent repair repeat replace reply report represent request require research reserve ' +
-    'resident resist resolve resource respect respond response responsibility responsible rest restaurant result retain ' +
-    'retire return reveal review reward rice rich ride right ring rise risk river road rock role roll roof room root rope ' +
-    'rose rough roughly round route routine row royal rub ruin rule run rush sad safe safety sail salad salary sale salt ' +
-    'same sample sand satisfaction satisfy sauce save say scale scare scene schedule school science scientific scientist ' +
-    'score screen sea search season seat second secret section secure security see seed seek seem select selection self ' +
-    'sell send senior sense sensitive sentence separate series serious seriously serve service session set settle seven ' +
-    'several severe sex sexual shade shadow shake shall shame shape share sharp she sheet shelf shell shelter shift shine ' +
-    'ship shirt shock shoe shoot shop shore short shortly should shoulder shout show shower shut sick side sight sign signal ' +
-    'significant silence silent silk silly silver similar simple simply since sing single sink sir sister sit site situation ' +
-    'six size skill skin sky sleep slice slide slight slightly slip slow slowly small smart smell smile smoke smooth snap ' +
-    'snow so soap social society sock soft soil soldier solid solution solve some somebody somehow someone something sometimes ' +
-    'somewhat somewhere son song soon sorry sort soul sound soup source south southern space speak speaker special specific ' +
-    'speech speed spend spirit split sport spot spread spring square stable staff stage stair stamp stand standard star ' +
-    'stare start state station stay steal steam steel step stick still stock stomach stone stop store storm story straight ' +
-    'strange stranger stream street strength stretch strike string strong strongly structure struggle student study stuff ' +
-    'stupid style subject submit succeed success successful such sudden suddenly suffer sugar suggest suit summer sun ' +
-    'supply support suppose sure surely surface surprise surround survey survive suspect sweet swim swing switch symbol ' +
-    'system table tail take talk tall tank tap tape target task taste tax tea teach teacher team tear technology telephone ' +
-    'television tell temperature ten tend term terrible test text than thank thanks that the theater their them themselves ' +
-    'then theory there therefore these they thick thin thing think third this those though thought thousand threat threaten ' +
-    'three throat through throw thus ticket tie tight till time tiny tip tire tired title to today toe together tomorrow ' +
-    'tone tongue tonight too tool tooth top topic total totally touch tough tour toward town toy track trade tradition ' +
-    'traditional traffic train transfer transform translate transport travel treat treatment tree trick trip trouble truck ' +
-    'true truly trust truth try tube tune turn twelve twenty twice twin two type typical ugly ultimate unable uncle under ' +
-    'understand union unit unite universe university unknown unless unlike until unusual up upon upper upset urban us use ' +
-    'useful user usual usually vacation valley valuable value variety various vast vegetable vehicle version very victim ' +
-    'victory video view village visit visitor voice volume vote wage wait wake walk wall want war warm warn wash waste ' +
-    'watch water wave way we weak wealth weapon wear weather wedding week weigh weight welcome well west western wet what ' +
-    'whatever wheel when whenever where whereas wherever whether which while whisper white who whole whom whose why wide ' +
-    'widely wife wild will willing win wind window wine wing winter wire wise wish with within without woman wonder wonderful ' +
-    'wood wooden word work worker world worry worse worst worth would wrap write writer wrong yard year yellow yes yesterday ' +
-    'yet you young your yourself youth zero zone zoo'
-).split(/\s+/));
+const COMMON_ENGLISH_WORDS = new Set([
+    'the','and','for','are','but','not','you','all','any','can','had','her','was','one','our','out','day','get','has','him','his','how','man','new','now','old','see','two','way','who','boy','did','its','let','put','say','she','too','use',
+    'that','with','have','this','will','your','from','they','know','want','been','good','much','some','time','very','when','come','here','just','like','long','make','many','more','only','over','such','take','than','them','well','were',
+    'what','about','after','again','below','could','every','first','found','great','house','large','learn','never','other','place','plant','point','right','small','sound','spell','still','study','their','there','these','thing','think','three','water','where','which','world','would','write',
+    'above','along','began','being','beneath','between','both','build','carry','cause','change','children','city','close','country','earth','enough','father','follow','group','hand','head','high','keep','kind','last','late','leave','life','light','line','little','live','look','might','mother','move','must','name','near','need','next','night','open','own','page','paper','part','people','picture','play','read','real','river','round','same','school','seem','sentence','should','show','side','something','sometimes','soon','start','state','stop','story','talk','tell','those','thought','together','took','tree','turn','under','until','walk','watch','while','white','without','word','work','year','young',
+    'cat','cats','dog','dogs','bat','bats','hat','hats','mat','mats','rat','rats','sat','pat','pats','fat','car','cars','bar','bars','far','jar','jars','star','stars','tar','war','wars',
+    'bed','beds','red','fed','led','wed','net','nets','pet','pets','set','sets','wet','yet','jet','jets','met','vet','vets',
+    'big','dig','fig','figs','pig','pigs','wig','wigs','bin','bins','fin','fins','pin','pins','sin','sins','tin','tins','win','wins',
+    'bit','bits','fit','fits','hit','hits','kit','kits','lit','pit','pits','sit','sits','lip','lips','rip','rips','sip','sips','tip','tips','zip','zips',
+    'box','fox','boy','boys','toy','toys','joy','cot','cots','dot','dots','got','hot','lot','lots','pot','pots','rot','top','tops','mop','mops','hop','hops','pop','pops',
+    'bug','bugs','dug','hug','hugs','jug','jugs','mug','mugs','rug','rugs','tug','tugs','bun','buns','fun','gun','guns','run','runs','sun','suns','bus','cup','cups','cut','cuts','hut','huts','nut','nuts','mud',
+    'bag','bags','tag','tags','rag','rags','wag','cap','caps','map','maps','nap','naps','tap','taps','gap','gaps','lap','laps',
+    'bad','dad','dads','had','lad','lads','mad','pad','pads','sad','fan','fans','pan','pans','ran','tan','van','vans',
+    'day','days','hay','lay','may','pay','pays','ray','rays','say','says','stay','stays','way','ways',
+    'eat','eats','beat','beats','heat','heats','meat','meats','neat','seat','seats','treat','treats','wheat',
+    'ear','ears','dear','fear','fears','gear','gears','hear','hears','near','tear','tears','wear','wears','year','years',
+    'ice','nice','rice','mice','dice','price','prices','slice','slices','spice','spices','twice','voice','voices',
+    'age','ages','cage','cages','page','pages','rage','stage','stages','wage','wages',
+    'bake','baked','bakes','cake','cakes','fake','fakes','lake','lakes','make','makes','rake','rakes','sake','take','takes','wake','wakes',
+    'game','games','name','names','same','tame','came','fame','flame','flames','frame','frames','shame',
+    'gate','gates','hate','hates','late','later','mate','mates','plate','plates','rate','rates','skate','skates','state','states',
+    'gave','have','save','saved','saves','wave','waved','waves','brave','cave','caves','grave','shave',
+    'bike','bikes','hike','hiked','hikes','like','liked','likes','mike','pike',
+    'fine','line','lines','mine','nine','pine','pines','shine','shines','vine','vines','wine','wines',
+    'fire','fires','hire','hired','hires','tire','tired','tires','wire','wires',
+    'bite','bites','kite','kites','site','sites','quite','white','write','writes',
+    'dive','dives','five','hive','hives','live','lived','lives','drive','drives',
+    'bone','bones','cone','cones','done','gone','none','stone','stones','tone','tones','zone','zones',
+    'hope','hoped','hopes','rope','ropes','slope','slopes','cope',
+    'note','notes','vote','voted','votes','quote','quotes','wrote',
+    'cute','mute','tube','tubes','cube','cubes','huge','rule','ruled','rules','mule','mules',
+    'book','books','cook','cooked','cooks','hook','hooks','look','looked','looks','shook','took',
+    'cool','cooler','fool','fools','pool','pools','school','schools','stool','stools','tool','tools',
+    'boot','boots','foot','root','roots','shoot','shoots',
+    'food','foods','good','hood','hoods','mood','moods','wood','woods',
+    'moon','noon','soon','spoon','spoons','balloon','balloons',
+    'door','doors','floor','floors','poor',
+    'boat','boats','coat','coats','float','floats','goat','goats','throat',
+    'road','roads','load','loads','toad','toads',
+    'rain','rained','rains','brain','brains','chain','chains','drain','drains','gain','gains','main','pain','pains','plain','train','trains',
+    'tail','tails','fail','failed','fails','mail','mailed','mails','nail','nails','pail','sail','sailed','sails','snail','snails','trail','trails',
+    'wait','waited','waits','bait','paint','painted','paints',
+    'ball','balls','call','called','calls','fall','falls','hall','halls','mall','small','tall','wall','walls',
+    'bell','bells','cell','cells','fell','hell','sell','sells','shell','shells','smell','smells','spell','spells','tell','tells','well','wells','yell','yelled','yells',
+    'bill','bills','fill','filled','fills','hill','hills','kill','killed','kills','mill','mills','pill','pills','spill','spills','still','will',
+    'doll','dolls','roll','rolled','rolls','troll','trolls',
+    'full','pull','pulled','pulls','bull','bulls',
+    'back','backs','black','crack','cracks','pack','packed','packs','rack','racks','sack','sacks','snack','snacks','stack','stacks','track','tracks',
+    'deck','decks','neck','necks','check','checked','checks',
+    'kick','kicked','kicks','lick','licked','licks','pick','picked','picks','quick','sick','stick','sticks','thick','trick','tricks',
+    'clock','clocks','dock','docks','lock','locked','locks','rock','rocked','rocks','sock','socks','stock','stocks',
+    'duck','ducks','luck','lucky','stuck','truck','trucks',
+    'and','band','bands','hand','handed','hands','land','landed','lands','sand','stand','stands',
+    'bend','bends','end','ended','ends','friend','friends','lend','lends','mend','send','sends','spend','spends',
+    'find','finds','kind','kinds','mind','minds','wind','winds','blind','grind',
+    'bond','bonds','fond','pond','ponds',
+    'bank','banks','blank','drank','rank','ranks','sank','tank','tanks','thank','thanks',
+    'drink','drinks','link','links','pink','sink','sinks','think','thinks','wink',
+    'long','longer','song','songs','strong','wrong',
+    'bring','brings','king','kings','ring','rings','sing','sings','spring','springs','string','strings','swing','swings','thing','things','wing','wings',
+    'hung','lung','lungs','rung','sung','young',
+    'best','chest','chests','nest','nests','rest','rested','rests','test','tested','tests','west',
+    'cost','costs','lost','most','post','posts',
+    'dust','just','must','rust','trust','trusted','trusts',
+    'fast','faster','last','lasted','lasts','past',
+    'fish','fished','fishes','dish','dishes','wish','wished','wishes',
+    'ship','ships','shop','shopped','shops','shut','shuts',
+    'chin','chip','chips','chop','chopped','chops','church','lunch','lunches','much','rich','such','touch','touched','touches',
+    'bath','baths','both','cloth','clothes','clothing','math','path','paths','teeth','tooth','with',
+    'thin','thing','things','think','thinking','third','thirsty','this','those','though','thought','three','through','throw','throws',
+    'blue','clue','clues','glue','true','fruit','fruits','juice','suit','suits',
+    'green','queen','queens','screen','screens','seen','sheep','sheet','sheets','sleep','sleeps','street','streets','sweet','sweets','tree','trees','week','weeks','wheel','wheels',
+    'clean','cleaned','cleaner','cleans','clear','cleared','clearly','cream','dream','dreamed','dreams','leaf','leaves','mean','means','please','pleased','sea','team','teams',
+    'bread','dead','head','heads','heavy','ready','spread',
+    'bear','bears','bread','break','breaks','great','pear','pears','steak','steaks','wear','wears',
+    'bird','birds','dirt','dirty','girl','girls','shirt','shirts','skirt','skirts','third',
+    'burn','burned','burns','church','hurt','hurts','nurse','nurses','purse','turn','turned','turns',
+    'born','corn','corner','corners','fork','forks','form','formed','forms','horse','horses','morning','north','short','shorter','sport','sports','storm','storms','story','worn',
+    'dark','darker','farm','farmer','farmers','farms','hard','harder','park','parked','parks','part','parts','party','sharp','smart','start','started','starts','yard','yards',
+    'brown','clown','clowns','cow','cows','crowd','crowds','down','flower','flowers','how','now','power','powers','shower','showers','town','towns',
+    'cloud','clouds','count','counted','counts','found','ground','grounds','hour','hours','house','houses','loud','louder','mouse','mouth','mouths','our','ours','out','outside','round','shout','shouted','shouts','sound','sounds','south',
+    'boil','boiled','boils','coin','coins','join','joined','joins','noise','noises','oil','point','pointed','points','soil','voice','voices',
+    'boy','boys','enjoy','enjoyed','enjoys','joy','toy','toys',
+    'draw','draws','law','laws','paw','paws','raw','saw','straw','straws',
+    'caught','daughter','taught','bought','brought','fought','thought',
+    'eight','fight','fights','flight','flights','high','higher','light','lights','might','night','nights','right','rights','sight','sights','tight',
+    'love','loved','loves','lovely','lover','come','comes','coming','some','something','someone','sometimes','somewhere','son','sons','ton','tons','won','money','honey','monkey','monkeys',
+    'mother','brother','brothers','other','others','another','father','fathers','weather','feather','feathers','leather','together',
+    'over','under','after','water','waters','paper','papers','sister','sisters','winter','summer','dinner','finger','fingers','silver','river','rivers','never','ever','every',
+    'apple','apples','able','table','tables','little','middle','bottle','bottles','people','purple','simple','circle','circles','uncle','uncles',
+    'happy','happier','baby','babies','body','bodies','city','cities','copy','copies','dirty','easy','easier','family','families','funny','funnier','heavy','lady','ladies','lucky','many','party','parties','pretty','puppy','puppies','ready','sorry','story','stories','sunny','very',
+    'open','opened','opens','over','only','once','one','ones','our','out','own','owned','owns',
+    'use','used','uses','using','user','users','usual','usually',
+    'walk','walked','walking','walks','talk','talked','talking','talks','work','worked','working','works','worker','workers',
+    'want','wanted','wanting','wants','watch','watched','watching','watches','wash','washed','washing','washes',
+    'play','played','playing','plays','player','players','stay','stayed','staying','stays',
+    'help','helped','helping','helps','helper','helpers','jump','jumped','jumping','jumps',
+    'ask','asked','asking','asks','answer','answered','answering','answers',
+    'call','called','calling','calls','clean','cleaned','cleaning','cleans',
+    'cook','cooked','cooking','cooks','count','counted','counting','counts',
+    'dance','danced','dances','dancing','close','closed','closes','closing',
+    'change','changed','changes','changing','chance','chances','choose','chose','chosen',
+    'cold','colder','gold','golden','hold','holding','holds','old','older','sold','told',
+    'kind','find','mind','wind','behind','child','children','wild',
+    'most','post','almost','ghost','ghosts','host','hosts',
+    'both','only','open','over','also','into','onto','upon','within','without','about','above','across','after','against','along','among','around','before','behind','below','beside','besides','between','beyond','during','except','inside','outside','since','through','throughout','toward','towards','under','underneath','until'
+]);
 
-function isCommonEnglishWord(clean) {
-    if (!clean) return false;
-    if (COMMON_ENGLISH_WORDS.has(clean)) return true;
-
-    const len = clean.length;
-    if (len < 4) return false;
-
-    const candidates = [];
-    if (clean.endsWith('s') && !clean.endsWith('ss')) candidates.push(clean.slice(0, -1));
-    if (clean.endsWith('es')) candidates.push(clean.slice(0, -2));
-    if (clean.endsWith('ies') && len > 4) candidates.push(clean.slice(0, -3) + 'y');
-    if (clean.endsWith('ed') && len > 4) {
-        candidates.push(clean.slice(0, -2), clean.slice(0, -1));
-        if (len > 5 && clean[len - 3] === clean[len - 4]) candidates.push(clean.slice(0, -3));
-    }
-    if (clean.endsWith('ing') && len > 5) {
-        const stem = clean.slice(0, -3);
-        candidates.push(stem, stem + 'e');
-        if (stem.length > 2 && stem[stem.length - 1] === stem[stem.length - 2]) {
-            candidates.push(stem.slice(0, -1));
-        }
-    }
-    if (clean.endsWith('er') && len > 4) {
-        candidates.push(clean.slice(0, -2), clean.slice(0, -1));
-        if (len > 5 && clean[len - 3] === clean[len - 4]) candidates.push(clean.slice(0, -3));
-    }
-    if (clean.endsWith('est') && len > 5) {
-        candidates.push(clean.slice(0, -3), clean.slice(0, -2));
-        if (len > 6 && clean[len - 4] === clean[len - 5]) candidates.push(clean.slice(0, -4));
-    }
-    if (clean.endsWith('ly') && len > 4) {
-        candidates.push(clean.slice(0, -2));
-        if (clean.endsWith('ily')) candidates.push(clean.slice(0, -3) + 'y');
-    }
-    if (clean.endsWith('y') && len > 4) {
-        candidates.push(clean.slice(0, -1), clean.slice(0, -1) + 'e');
-    }
-
-    return candidates.some(c => c.length >= 2 && COMMON_ENGLISH_WORDS.has(c));
-}
-
-// === SAFE STORAGE ===
 function safeGetItem(key) {
     try { return localStorage.getItem(key); } catch (e) { return null; }
 }
+
 function safeSetItem(key, val) {
     try { localStorage.setItem(key, val); } catch (e) {}
 }
 
-// === CARD PARSING & SCORING ENGINE ===
-const CARD_TOKEN_REGEX = /qu|cl|in|th|er|[a-z]/g;
-function tokenizeCards(str) {
-    return (str && typeof str === 'string') ? (str.toLowerCase().match(CARD_TOKEN_REGEX) || []) : [];
+function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&', '<': '<', '>': '>', '"': '"', "'": "'"
+    }[ch]));
 }
 
-function extractPlayedWords(text) {
-    if (!text || typeof text !== 'string') return [];
-    const words = [];
-    text.split('&').forEach(seg => {
-        const letters = [];
-        seg.toLowerCase().trim().split(/\s+/).filter(Boolean).forEach(tok => {
-            if (!tok.startsWith('-')) letters.push(...tokenizeCards(tok));
-        });
-        if (letters.length > 0) words.push(letters.join(''));
-    });
-    return words;
+function escapeJsArg(str) {
+    return String(str ?? '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '"');
 }
 
-function extractUnplayedCards(text) {
-    if (!text || typeof text !== 'string') return '';
-    const unplayed = [];
-    text.replace(/&/g, ' ').toLowerCase().trim().split(/\s+/).filter(Boolean).forEach(tok => {
-        if (tok.startsWith('-')) {
-            const cards = tokenizeCards(tok.slice(1));
-            cards.forEach(c => unplayed.push(`-${c}`));
-        }
-    });
-    return unplayed.join(' ');
-}
-
-function hasUnplayedCards(text) {
-    return extractUnplayedCards(text).length > 0;
-}
-
-function getMaxWordLetterCount(text) {
-    const words = extractPlayedWords(text);
-    return words.length ? Math.max(...words.map(w => w.length)) : 0;
-}
-
-function countCardsInString(text) {
-    if (!text || typeof text !== 'string') return 0;
-    return text.replace(/&/g, ' ').toLowerCase().trim().split(/\s+/).filter(Boolean)
-        .reduce((cnt, tok) => cnt + tokenizeCards(tok.startsWith('-') ? tok.slice(1) : tok).length, 0);
-}
-
-function calculateLettersScore(text) {
-    if (!text || typeof text !== 'string') return 0;
-    const raw = text.replace(/&/g, ' ').toLowerCase().trim().split(/\s+/).filter(Boolean)
-        .reduce((tot, tok) => {
-            const neg = tok.startsWith('-');
-            const pts = tokenizeCards(neg ? tok.slice(1) : tok).reduce((s, c) => s + (LETTER_VALUES[c] || 0), 0);
-            return tot + (neg ? -pts : pts);
-        }, 0);
-    return Math.max(0, raw);
-}
-
-function getWordBaseCardPoints(word) {
-    const clean = word.toLowerCase().replace(/[^a-z]/g, '');
-    return clean ? tokenizeCards(clean).reduce((s, c) => s + (LETTER_VALUES[c] || 0), 0) : 0;
-}
-
-function calculateDeckDrawBonus(tokens) {
-    if (!tokens || !tokens.length) return { bonus: 0, oddsLabel: '1 in 1' };
-    const remaining = { ...QUIDDLER_DECK_COUNTS };
-    let deckSize = QUIDDLER_DECK_SIZE;
-    let probability = 1.0;
-
-    for (const tok of tokens) {
-        const count = remaining[tok] || 0;
-        if (count <= 0) {
-            probability *= 0.5 / deckSize;
-        } else {
-            probability *= count / deckSize;
-            remaining[tok] = count - 1;
-        }
-        deckSize -= 1;
-    }
-
-    const logRarity = -Math.log10(probability);
-    const bonus = Math.round(Math.max(0, (logRarity - 4.0) * 1.5));
-    const inv = 1 / probability;
-    let oddsLabel = '';
-    if (inv >= 1e9) oddsLabel = `1 in ${(inv / 1e9).toFixed(1)}B`;
-    else if (inv >= 1e6) oddsLabel = `1 in ${(inv / 1e6).toFixed(1)}M`;
-    else if (inv >= 1e3) oddsLabel = `1 in ${Math.round(inv / 1e3)}K`;
-    else oddsLabel = `1 in ${Math.max(1, Math.round(inv))}`;
-
-    return { bonus, oddsLabel };
-}
-
-function calculateWordDifficulty(word, globalWordCounts) {
-    const clean = word.toLowerCase().replace(/[^a-z]/g, '');
-    if (!clean) {
-        return {
-            score: 0, tier: 'Common', isCommonWord: true,
-            badgeClass: 'bg-slate-100 text-slate-600',
-            pillClass: 'bg-slate-100 text-slate-600 border border-slate-200',
-            breakdown: ''
-        };
-    }
-
-    const tokens = tokenizeCards(clean);
-    const letterPoints = tokens.reduce((s, c) => s + (LETTER_VALUES[c] || 0), 0);
-    const lengthBonus = Math.max(0, (clean.length - 3) * 4);
-    const vowels = (clean.match(/[aeiouy]/g) || []).length;
-    const consonantBonus = (vowels / clean.length) <= 0.25 ? 8 : 0;
-    const { bonus: deckBonus, oddsLabel } = calculateDeckDrawBonus(tokens);
-    const timesPlayed = (globalWordCounts && globalWordCounts[clean]) || 1;
-    const rarityBonus = timesPlayed === 1 ? 6 : (timesPlayed === 2 ? 2 : 0);
-
-    const isCommonWord = isCommonEnglishWord(clean);
-    const commonPenalty = isCommonWord ? -25 : 0;
-
-    const score = Math.max(1, letterPoints + lengthBonus + consonantBonus + deckBonus + rarityBonus + commonPenalty);
-
-    let tier = 'Common';
-    let badgeClass = 'bg-slate-100 text-slate-600';
-    let pillClass = 'bg-slate-100 text-slate-700 border border-slate-200';
-
-    if (!isCommonWord) {
-        if (score >= 55) {
-            tier = 'Legendary';
-            badgeClass = 'bg-purple-600 text-white shadow-sm';
-            pillClass = 'bg-purple-600 text-white border border-purple-700 shadow-sm';
-        } else if (score >= 45) {
-            tier = 'Epic';
-            badgeClass = 'bg-amber-400 text-brand-900 shadow-sm';
-            pillClass = 'bg-amber-400 text-brand-900 border border-amber-500 shadow-sm';
-        } else if (score >= 35) {
-            tier = 'Rare';
-            badgeClass = 'bg-slate-200 text-slate-800 border border-slate-300';
-            pillClass = 'bg-slate-200 text-slate-800 border border-slate-300 shadow-sm';
-        }
-    }
-
-    const parts = [`${letterPoints} card pts`];
-    if (lengthBonus > 0) parts.push(`+${lengthBonus} len`);
-    if (consonantBonus > 0) parts.push(`+${consonantBonus} consonants`);
-    if (deckBonus > 0) parts.push(`+${deckBonus} deck (${oddsLabel})`);
-    if (rarityBonus > 0) parts.push(`+${rarityBonus} rare`);
-    if (isCommonWord) parts.push('-25 common word');
-
-    return { score, tier, isCommonWord, badgeClass, pillClass, breakdown: parts.join(' • ') };
-}
-
-// === DATE, DICTIONARY & ESCAPING HELPERS ===
 function getMerriamWebsterUrl(word) {
-    const cleaned = String(word || '').replace(/[^a-zA-Z]/g, '').toLowerCase();
+    const cleaned = String(word || '').replace(/\s+/g, '').toLowerCase().trim();
     return `https://www.merriam-webster.com/dictionary/${encodeURIComponent(cleaned)}`;
 }
 
 function renderClickableWordLink(word, extraClasses = '') {
-    const clean = String(word || '').trim();
-    if (!clean) return '';
-    return `<a href="${getMerriamWebsterUrl(clean)}" target="_blank" rel="noopener noreferrer" title="Look up '${escapeHtml(clean.toUpperCase())}' in Merriam-Webster" class="hover:underline hover:text-brand-600 transition-colors ${extraClasses}">${escapeHtml(clean)}</a>`;
+    const trimmed = String(word || '').trim();
+    if (!trimmed) return '';
+    return `<a href="${getMerriamWebsterUrl(trimmed)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Look up '${escapeHtml(trimmed)}' in Merriam-Webster" class="hover:underline hover:text-brand-600 transition-colors ${extraClasses}">${escapeHtml(trimmed)}</a>`;
 }
 
-function formatDateString(rawDateStr) {
-    if (!rawDateStr) return '';
-    const d = new Date(rawDateStr);
-    if (isNaN(d.getTime())) return rawDateStr;
+function formatDateString(rawDate) {
+    if (!rawDate) return '';
+    const d = rawDate instanceof Date ? rawDate : new Date(rawDate);
+    if (isNaN(d.getTime())) return String(rawDate).trim();
     const mm = String(d.getMonth() + 1).padStart(2, '0');
     const dd = String(d.getDate()).padStart(2, '0');
     const yyyy = d.getFullYear();
-    let h = d.getHours();
-    const min = String(d.getMinutes()).padStart(2, '0');
-    const ap = h >= 12 ? 'PM' : 'AM';
-    h = h % 12 || 12;
-    return `${mm}/${dd}/${yyyy} ${String(h).padStart(2, '0')}:${min} ${ap}`;
+    let hours = d.getHours();
+    const mins = String(d.getMinutes()).padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12 || 12;
+    return `${mm}/${dd}/${yyyy} ${hours}:${mins} ${ampm}`;
 }
 
 function extractEntryYear(dateStr) {
-    if (!dateStr) return null;
-    const d = new Date(dateStr);
+    if (!dateStr) return '';
+    const str = String(dateStr).trim();
+    const slashMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (slashMatch) return slashMatch[3];
+    const isoMatch = str.match(/^(\d{4})-\d{1,2}-\d{1,2}/);
+    if (isoMatch) return isoMatch[1];
+    const d = new Date(str);
     if (!isNaN(d.getTime())) return String(d.getFullYear());
-    const m = String(dateStr).match(/\b(20\d{2})\b/);
-    if (m) return m[1];
-    const shortM = String(dateStr).match(/\/\d{1,2}\/(\d{2})(?:\s|$)/);
-    return shortM ? `20${shortM[1]}` : null;
+    return '';
 }
 
 function getNormalizedGameKey(dateStr) {
     if (!dateStr) return 'unknown';
-    const parsed = new Date(dateStr);
-    return !isNaN(parsed.getTime()) ? String(Math.floor(parsed.getTime() / 60000)) : String(dateStr).trim().toLowerCase();
+    const d = new Date(dateStr);
+    if (!isNaN(d.getTime())) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        const h = String(d.getHours()).padStart(2, '0');
+        const min = String(d.getMinutes()).padStart(2, '0');
+        return `${y}-${m}-${day} ${h}:${min}`;
+    }
+    return String(dateStr).trim();
 }
 
 function normalizeSheetRow(item) {
-    const normalizedScores = Array.isArray(item.scores)
-        ? item.scores.map(v => (v === '' || v === null || v === undefined) ? 0 : (Number(v) || 0))
-        : [0, 0, 0, 0, 0, 0, 0, 0];
+    const scores = Array.isArray(item.scores) ? item.scores : [
+        Number(item.c3) || 0, Number(item.c4) || 0, Number(item.c5) || 0, Number(item.c6) || 0,
+        Number(item.c7) || 0, Number(item.c8) || 0, Number(item.c9) || 0, Number(item.c10) || 0
+    ];
     return {
-        ...item,
-        player: String(item.player || '').trim(),
+        player: String(item.player || item.name || '').trim(),
         date: formatDateString(item.date),
-        scores: normalizedScores,
-        longestCount: Number(item.longestCount) || 0,
-        total: Number(item.total) || 0,
-        words: typeof item.words === 'string' ? item.words : ''
+        scores,
+        longestCount: Number(item.longestCount ?? item.longestWords) || 0,
+        total: Number(item.total ?? item.totalScore) || 0,
+        words: String(item.words ?? item.wordsPlayed ?? '').trim()
     };
 }
 
-function escapeHtml(str) {
-    return String(str)
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"')
-        .replace(/"/g, '"');
+function normalizeRoundLogRow(rr) {
+    return {
+        date: formatDateString(rr.date),
+        player: String(rr.player || '').trim(),
+        round: Number(rr.round) || 0,
+        rawCards: String(rr.rawCards || '').trim(),
+        wordsFormed: String(rr.wordsFormed || '').trim(),
+        unplayedCards: String(rr.unplayedCards || '').trim(),
+        roundScore: Number(rr.roundScore) || 0,
+        wonLW: rr.wonLW === true || String(rr.wonLW).toLowerCase() === 'yes',
+        wentDownFirst: rr.wentDownFirst === true || String(rr.wentDownFirst).toLowerCase() === 'yes'
+    };
 }
 
-function escapeJsArg(str) {
-    return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+// ============================================================================
+// TOKENIZATION & EXACT RAW-CARD PARSER
+// ============================================================================
+
+function tokenizeCards(str) {
+    const tokens = [];
+    const s = str.toLowerCase().trim();
+    let i = 0;
+    while (i < s.length) {
+        if (s[i] === ' ') { i++; continue; }
+        const two = s.slice(i, i + 2);
+        if (LETTER_VALUES[two] !== undefined) {
+            tokens.push(two);
+            i += 2;
+        } else if (LETTER_VALUES[s[i]] !== undefined) {
+            tokens.push(s[i]);
+            i += 1;
+        } else {
+            i += 1;
+        }
+    }
+    return tokens;
+}
+
+/**
+ * Parses a RawCards string (e.g. "c r y & th e -z") into exact played words,
+ * played card tokens, unplayed card tokens, and unplayed penalty points.
+ */
+function parseRawCardTokens(rawCards) {
+    const result = {
+        words: [],           // [{ word, tokens, basePts, isSingleWord }]
+        playedTokens: [],    // ['c', 'r', 'y', 'th', 'e']
+        unplayedTokens: [],  // ['z']
+        unplayedPenalty: 0,  // 14
+        isCleanHand: true
+    };
+    if (!rawCards || typeof rawCards !== 'string') return result;
+
+    const cleanStr = rawCards.toLowerCase().replace(/[^a-z&\-\s]/g, '');
+    const groups = cleanStr.split('&');
+
+    groups.forEach(group => {
+        const wordsInGroup = group.trim().split(/\s+/).filter(Boolean);
+        let currentWord = '';
+        let currentTokens = [];
+        let currentPts = 0;
+
+        wordsInGroup.forEach(part => {
+            if (part.startsWith('-')) {
+                const sub = part.slice(1);
+                if (LETTER_VALUES[sub] !== undefined) {
+                    result.unplayedTokens.push(sub);
+                    result.unplayedPenalty += LETTER_VALUES[sub];
+                } else {
+                    const toks = tokenizeCards(sub);
+                    toks.forEach(t => {
+                        result.unplayedTokens.push(t);
+                        result.unplayedPenalty += LETTER_VALUES[t] || 0;
+                    });
+                }
+            } else {
+                const toks = LETTER_VALUES[part] !== undefined ? [part] : tokenizeCards(part);
+                toks.forEach(t => {
+                    currentWord += t;
+                    currentTokens.push(t);
+                    currentPts += LETTER_VALUES[t] || 0;
+                    result.playedTokens.push(t);
+                });
+            }
+        });
+
+        if (currentWord.length >= 2) {
+            result.words.push({
+                word: currentWord,
+                tokens: currentTokens,
+                basePts: currentPts
+            });
+        }
+    });
+
+    result.isCleanHand = result.unplayedTokens.length === 0 && result.words.length > 0;
+    return result;
+}
+
+function calculateLettersScore(str) {
+    if (!str || typeof str !== 'string') return 0;
+    const cleanStr = str.toLowerCase().replace(/[^a-z&\-\s]/g, '');
+    const groups = cleanStr.split('&');
+    let totalScore = 0;
+
+    groups.forEach(group => {
+        const words = group.trim().split(/\s+/).filter(Boolean);
+        words.forEach(word => {
+            const isSubtract = word.startsWith('-');
+            const sub = isSubtract ? word.slice(1) : word;
+            if (!sub) return;
+            let pts = 0;
+            if (LETTER_VALUES[sub] !== undefined) {
+                pts = LETTER_VALUES[sub];
+            } else {
+                tokenizeCards(sub).forEach(t => { pts += LETTER_VALUES[t] || 0; });
+            }
+            totalScore += isSubtract ? -pts : pts;
+        });
+    });
+
+    return totalScore;
+}
+
+function getWordBaseCardPoints(word, explicitTokens = null) {
+    const tokens = Array.isArray(explicitTokens) && explicitTokens.length
+        ? explicitTokens
+        : tokenizeCards(String(word || '').toLowerCase().replace(/[^a-z]/g, ''));
+    return tokens.reduce((sum, t) => sum + (LETTER_VALUES[t] || 0), 0);
+}
+
+function countCardsInString(str) {
+    if (!str || typeof str !== 'string') return 0;
+    const cleanStr = str.toLowerCase().replace(/[^a-z&\-\s]/g, '');
+    let totalCards = 0;
+    cleanStr.split('&').forEach(group => {
+        group.trim().split(/\s+/).filter(Boolean).forEach(word => {
+            const sub = word.startsWith('-') ? word.slice(1) : word;
+            if (!sub) return;
+            totalCards += LETTER_VALUES[sub] !== undefined ? 1 : tokenizeCards(sub).length;
+        });
+    });
+    return totalCards;
+}
+
+function getMaxWordLetterCount(str) {
+    if (!str || typeof str !== 'string') return 0;
+    const cleanStr = str.toLowerCase().replace(/[^a-z&\-\s]/g, '');
+    let maxLen = 0;
+    cleanStr.split('&').forEach(group => {
+        let currentWord = '';
+        group.trim().split(/\s+/).filter(Boolean).forEach(part => {
+            if (!part.startsWith('-')) currentWord += part;
+        });
+        if (currentWord.length >= 2 && currentWord.length > maxLen) {
+            maxLen = currentWord.length;
+        }
+    });
+    return maxLen;
+}
+
+function extractPlayedWords(str) {
+    if (!str || typeof str !== 'string') return [];
+    const cleanStr = str.toLowerCase().replace(/[^a-z&\-\s]/g, '');
+    const wordsList = [];
+    cleanStr.split('&').forEach(group => {
+        let currentWord = '';
+        group.trim().split(/\s+/).filter(Boolean).forEach(part => {
+            if (!part.startsWith('-')) currentWord += part;
+        });
+        if (currentWord.length >= 2) wordsList.push(currentWord);
+    });
+    return wordsList;
+}
+
+function extractUnplayedCards(str) {
+    if (!str || typeof str !== 'string') return '';
+    const cleanStr = str.toLowerCase().replace(/[^a-z&\-\s]/g, '');
+    const unplayed = [];
+    cleanStr.split('&').forEach(group => {
+        group.trim().split(/\s+/).filter(Boolean).forEach(part => {
+            if (part.startsWith('-') && part.length > 1) unplayed.push(part);
+        });
+    });
+    return unplayed.join(' ');
+}
+
+function hasUnplayedCards(str) {
+    if (!str || typeof str !== 'string') return false;
+    return /(?:^|[\s&])-[a-z]/i.test(str);
+}
+
+// ============================================================================
+// 118-CARD DECK PROBABILITY & WORD DIFFICULTY ENGINE
+// ============================================================================
+
+function computeWordDeckProbability(tokens) {
+    if (!tokens.length) return { probability: 1, scarcityPenalty: 0 };
+    const needed = {};
+    tokens.forEach(t => { needed[t] = (needed[t] || 0) + 1; });
+
+    let prob = 1;
+    let drawn = 0;
+    for (const [card, countNeeded] of Object.entries(needed)) {
+        const available = QUIDDLER_DECK_COUNTS[card] || 1;
+        for (let k = 0; k < countNeeded; k++) {
+            const remAvail = Math.max(0.25, available - k);
+            const remDeck = Math.max(1, QUIDDLER_DECK_SIZE - drawn);
+            prob *= (remAvail / remDeck);
+            drawn += 1;
+        }
+    }
+
+    const expectedProb = Math.pow(6 / QUIDDLER_DECK_SIZE, tokens.length);
+    const relativeScarcity = expectedProb / Math.max(prob, 1e-25);
+    const scarcityBonus = Math.max(0, Math.round(Math.log2(relativeScarcity) * 1.6));
+    return { probability: prob, scarcityBonus };
+}
+
+function isEverydayEnglishWord(cleanWord) {
+    if (COMMON_ENGLISH_WORDS.has(cleanWord)) return true;
+
+    const suffixes = ['ing', 'ed', 'er', 'ers', 'est', 'ly', 's', 'es'];
+    for (const suf of suffixes) {
+        if (cleanWord.length > suf.length + 2 && cleanWord.endsWith(suf)) {
+            const stem = cleanWord.slice(0, -suf.length);
+            if (COMMON_ENGLISH_WORDS.has(stem)) return true;
+            if (COMMON_ENGLISH_WORDS.has(stem + 'e')) return true;
+            if (stem.length >= 2 && stem[stem.length - 1] === stem[stem.length - 2]) {
+                if (COMMON_ENGLISH_WORDS.has(stem.slice(0, -1))) return true;
+            }
+        }
+    }
+    return false;
+}
+
+/**
+ * Calculates word difficulty. Accepts optional explicitTokens from RoundLog RawCards
+ * so words played with single letters (t+h+e) vs double-letter cards (th+e) score accurately.
+ */
+function calculateWordDifficulty(word, globalWordCounts = {}, explicitTokens = null) {
+    const clean = String(word || '').toLowerCase().replace(/[^a-z]/g, '');
+    if (!clean) {
+        return {
+            score: 0, tier: 'Common', isCommonWord: true,
+            badgeClass: 'bg-slate-100 text-slate-600',
+            pillClass: 'bg-slate-100 text-slate-700 border border-slate-300',
+            breakdown: 'No letters'
+        };
+    }
+
+    const tokens = Array.isArray(explicitTokens) && explicitTokens.length ? explicitTokens : tokenizeCards(clean);
+    const letterPoints = tokens.reduce((sum, t) => sum + (LETTER_VALUES[t] || 0), 0);
+    const lengthBonus = Math.max(0, (clean.length - 3) * 4);
+
+    const vowels = (clean.match(/[aeiouy]/g) || []).length;
+    const vowelRatio = vowels / clean.length;
+    const consonantBonus = vowelRatio <= 0.25 ? 8 : 0;
+
+    const { scarcityBonus } = computeWordDeckProbability(tokens);
+
+    const timesPlayed = globalWordCounts[clean] || 1;
+    const rarityBonus = timesPlayed === 1 ? 6 : (timesPlayed === 2 ? 2 : 0);
+
+    const commonFlag = isEverydayEnglishWord(clean);
+    const commonPenalty = commonFlag ? -25 : 0;
+
+    const rawScore = Math.max(1, letterPoints + lengthBonus + consonantBonus + scarcityBonus + rarityBonus + commonPenalty);
+
+    const parts = [`${letterPoints} card pts`];
+    if (lengthBonus > 0) parts.push(`+${lengthBonus} length`);
+    if (consonantBonus > 0) parts.push(`+${consonantBonus} low-vowel`);
+    if (scarcityBonus > 0) parts.push(`+${scarcityBonus} deck odds`);
+    if (rarityBonus > 0) parts.push(`+${rarityBonus} ${timesPlayed === 1 ? '1st-time' : '2x'} rarity`);
+    if (commonPenalty < 0) parts.push(`${commonPenalty} common word`);
+
+    let tier = 'Common';
+    let badgeClass = 'bg-slate-100 text-slate-700';
+    let pillClass = 'bg-slate-100 text-slate-700 border border-slate-300';
+
+    if (!commonFlag) {
+        if (rawScore >= 55) {
+            tier = 'Legendary';
+            badgeClass = 'bg-purple-600 text-white shadow-sm';
+            pillClass = 'bg-purple-600 text-white border border-purple-700 shadow-sm';
+        } else if (rawScore >= 45) {
+            tier = 'Epic';
+            badgeClass = 'bg-amber-400 text-brand-900 shadow-sm';
+            pillClass = 'bg-amber-400 text-brand-900 border border-amber-500 shadow-sm';
+        } else if (rawScore >= 35) {
+            tier = 'Rare';
+            badgeClass = 'bg-slate-200 text-slate-800 border border-slate-300';
+            pillClass = 'bg-slate-200 text-slate-800 border border-slate-300';
+        }
+    }
+
+    return {
+        score: rawScore,
+        tier,
+        isCommonWord: commonFlag,
+        badgeClass,
+        pillClass,
+        breakdown: parts.join(' • ')
+    };
+}
+
+// ============================================================================
+// ROUNDLOG INDEXING & ANALYTICS ENGINE
+// ============================================================================
+
+/**
+ * Builds fast O(1) lookup structures from RoundLog rows:
+ * - byGameKey: { [gameKey]: RoundLogRow[] }
+ * - byPlayer: { [player]: RoundLogRow[] }
+ * - wordContextMap: { [`${gameKey}||${player}||${word}`]: { round, wonLW, wentDownFirst, tokens } }
+ * - trackedFirstOutGameKeys: Set of gameKeys where at least 1 player has wentDownFirst === true
+ */
+function buildRoundLogIndex(roundLogRows) {
+    const byGameKey = {};
+    const byPlayer = {};
+    const wordContextMap = {};
+    const trackedFirstOutGameKeys = new Set();
+
+    (roundLogRows || []).forEach(rr => {
+        const gKey = getNormalizedGameKey(rr.date);
+        if (!byGameKey[gKey]) byGameKey[gKey] = [];
+        byGameKey[gKey].push(rr);
+
+        if (rr.player) {
+            if (!byPlayer[rr.player]) byPlayer[rr.player] = [];
+            byPlayer[rr.player].push(rr);
+        }
+
+        if (rr.wentDownFirst) {
+            trackedFirstOutGameKeys.add(gKey);
+        }
+
+        // Parse exact card tokens from RawCards for word context & difficulty accuracy
+        const parsed = parseRawCardTokens(rr.rawCards);
+        parsed.words.forEach(wObj => {
+            const ctxKey = `${gKey}||${rr.player}||${wObj.word}`;
+            if (!wordContextMap[ctxKey]) {
+                wordContextMap[ctxKey] = {
+                    round: rr.round,
+                    wonLW: Boolean(rr.wonLW),
+                    wentDownFirst: Boolean(rr.wentDownFirst),
+                    tokens: wObj.tokens
+                };
+            }
+        });
+    });
+
+    // Sort rounds inside each game by round ascending
+    Object.values(byGameKey).forEach(list => {
+        list.sort((a, b) => (a.round || 0) - (b.round || 0));
+    });
+
+    return {
+        byGameKey,
+        byPlayer,
+        wordContextMap,
+        trackedFirstOutGameKeys
+    };
 }
