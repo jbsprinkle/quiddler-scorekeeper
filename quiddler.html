@@ -1,0 +1,2915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiddler Step-by-Step Scorekeeper & Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            700: '#035485',
+                            800: '#074066',
+                            900: '#0c2a4a'
+                        },
+                        amber: { 400: '#fbbf24', 500: '#f59e0b' }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        .custom-scrollbar::-webkit-scrollbar { height: 6px; width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        @keyframes toastSlideIn {
+            from { opacity: 0; transform: translate(-50%, 12px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .toast-enter { animation: toastSlideIn 0.2s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white">
+
+    <!-- ===================================================================== -->
+    <!-- TOP HEADER & NAVIGATION                                               -->
+    <!-- ===================================================================== -->
+    <header class="bg-brand-900 text-white shadow-lg sticky top-0 z-40 print:hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-400 to-amber-500 flex items-center justify-center font-extrabold text-brand-900 text-2xl shadow-inner tracking-tighter">Q</div>
+                    <div>
+                        <h1 class="text-xl font-bold tracking-tight text-white leading-none">Quiddler Hub</h1>
+                        <span class="text-xs text-brand-100/70 font-medium hidden sm:inline">Step-by-Step Scorekeeper</span>
+                    </div>
+                </div>
+
+                <nav class="hidden md:flex space-x-1">
+                    <button onclick="switchTab('active-game')" id="nav-active-game" class="nav-btn px-4 py-2 rounded-lg font-semibold text-sm transition-all flex items-center space-x-2 bg-brand-700 text-white shadow-sm">
+                        <i data-lucide="gamepad-2" class="w-4 h-4"></i><span>Active Game</span>
+                    </button>
+                    <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn px-4 py-2 rounded-lg font-semibold text-sm transition-all flex items-center space-x-2 text-brand-100 hover:bg-brand-700/50 hover:text-white">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Dashboard & Stats</span>
+                    </button>
+                    <button onclick="switchTab('word-stats')" id="nav-word-stats" class="nav-btn px-4 py-2 rounded-lg font-semibold text-sm transition-all flex items-center space-x-2 text-brand-100 hover:bg-brand-700/50 hover:text-white">
+                        <i data-lucide="book-open" class="w-4 h-4"></i><span>Word Stats</span>
+                    </button>
+                    <button onclick="switchTab('history')" id="nav-history" class="nav-btn px-4 py-2 rounded-lg font-semibold text-sm transition-all flex items-center space-x-2 text-brand-100 hover:bg-brand-700/50 hover:text-white">
+                        <i data-lucide="history" class="w-4 h-4"></i><span>Game History</span>
+                    </button>
+                </nav>
+
+                <div class="flex items-center space-x-2">
+                    <div class="flex items-center bg-brand-700/80 border border-brand-500/40 rounded-lg px-2 py-1 focus-within:ring-2 focus-within:ring-amber-400">
+                        <i data-lucide="book-a" class="w-3.5 h-3.5 text-amber-400 mr-1.5 shrink-0"></i>
+                        <input type="text" id="mw-header-lookup" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false"
+                            placeholder="Check word..." onkeypress="if(event.key==='Enter') lookupMerriamWebsterHeader()"
+                            class="bg-transparent text-white placeholder-brand-100/60 text-xs w-24 sm:w-32 focus:outline-none">
+                        <button onclick="lookupMerriamWebsterHeader()" title="Look up in Merriam-Webster"
+                            class="text-[11px] font-bold bg-amber-400 hover:bg-amber-500 text-brand-900 px-2 py-0.5 rounded ml-1 transition-colors shrink-0">MW</button>
+                    </div>
+                    <button onclick="refreshDataFromSheet()" title="Sync live data from Google Sheet"
+                        class="p-2 text-brand-100 hover:text-amber-300 hover:bg-brand-700/50 rounded-lg transition-colors flex items-center space-x-1 text-xs shrink-0">
+                        <i data-lucide="refresh-cw" class="w-4 h-4" id="sync-icon"></i>
+                        <span class="hidden sm:inline">Sync Sheet</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="md:hidden flex border-t border-brand-700/50 bg-brand-900 justify-around p-1">
+            <button onclick="switchTab('active-game')" id="mnav-active-game" class="mnav-btn flex-1 py-2 flex flex-col items-center text-xs font-medium text-amber-400">
+                <i data-lucide="gamepad-2" class="w-5 h-5 mb-0.5"></i>Play
+            </button>
+            <button onclick="switchTab('dashboard')" id="mnav-dashboard" class="mnav-btn flex-1 py-2 flex flex-col items-center text-xs font-medium text-brand-100 hover:text-white">
+                <i data-lucide="layout-dashboard" class="w-5 h-5 mb-0.5"></i>Dashboard
+            </button>
+            <button onclick="switchTab('word-stats')" id="mnav-word-stats" class="mnav-btn flex-1 py-2 flex flex-col items-center text-xs font-medium text-brand-100 hover:text-white">
+                <i data-lucide="book-open" class="w-5 h-5 mb-0.5"></i>Words
+            </button>
+            <button onclick="switchTab('history')" id="mnav-history" class="mnav-btn flex-1 py-2 flex flex-col items-center text-xs font-medium text-brand-100 hover:text-white">
+                <i data-lucide="history" class="w-5 h-5 mb-0.5"></i>History
+            </button>
+        </div>
+    </header>
+
+    <!-- NON-BLOCKING TOAST NOTIFICATION -->
+    <div id="toast-banner" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] sm:w-auto px-4 py-3 rounded-xl shadow-xl text-xs font-bold flex items-center space-x-2.5 toast-enter print:hidden">
+        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0" id="toast-icon"></i>
+        <span id="toast-message">Notification</span>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN CONTAINER                                                        -->
+    <!-- ===================================================================== -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ================================================================= -->
+        <!-- TAB 1: STEP-BY-STEP ACTIVE GAME WIZARD                            -->
+        <!-- ================================================================= -->
+        <div id="tab-active-game" class="tab-content space-y-6">
+
+            <!-- STEP A: PLAYER SETUP -->
+            <div id="wizard-step-setup" class="space-y-6">
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-5">
+                    <div class="border-b border-slate-100 pb-4 flex items-center justify-between">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-brand-600 bg-brand-50 px-2.5 py-1 rounded-full">Step 1 of 9 • Game Setup</span>
+                            <h2 class="text-2xl font-extrabold text-slate-900 mt-2">Who is playing today?</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Add players and arrange them in seating / turn order.</p>
+                        </div>
+                        <button onclick="resetStepGame(true)" class="text-xs font-semibold text-slate-500 hover:text-rose-600 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 transition-colors">Reset</button>
+                    </div>
+
+                    <div class="flex space-x-2">
+                        <input type="text" id="setup-player-input" placeholder="Enter player name..." class="flex-grow bg-slate-50 border border-slate-300 text-sm rounded-xl px-4 py-3 focus:ring-2 focus:ring-brand-500 focus:outline-none" onkeypress="if(event.key==='Enter') setupAddPlayer()">
+                        <button onclick="setupAddPlayer()" class="bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm px-5 py-3 rounded-xl transition-colors flex items-center space-x-1.5 shadow-sm shrink-0">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i><span>Add</span>
+                        </button>
+                    </div>
+
+                    <div id="quick-add-players-section" class="space-y-2 hidden">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Quick Add Previous Players</div>
+                        <div id="quick-add-chips" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Turn Order (<span id="setup-player-count">0</span> Players)</span>
+                            <span class="text-[11px] text-slate-400">Use arrows to reorder</span>
+                        </div>
+                        <div id="setup-player-list" class="space-y-2"></div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100">
+                        <button onclick="startStepGame()" class="w-full py-3.5 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base rounded-xl shadow-md transition-all flex items-center justify-center space-x-2">
+                            <span>Start Round 1 (3 Cards)</span>
+                            <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP B: ROUND-BY-ROUND SCORE ENTRY -->
+            <div id="wizard-step-round" class="hidden space-y-5">
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-brand-700 bg-brand-100 px-2.5 py-0.5 rounded-full" id="round-step-badge">Round 1 of 8</span>
+                                <span class="text-xs font-semibold text-slate-500" id="round-dealer-badge">Dealer: -</span>
+                            </div>
+                            <h2 class="text-2xl font-extrabold text-slate-900 mt-1" id="round-step-title">3 Cards Round</h2>
+                        </div>
+                        <div class="flex items-center space-x-2 print:hidden">
+                            <button onclick="toggleMiniStandings()" class="px-3 py-2 text-xs font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 rounded-xl transition-colors flex items-center space-x-1">
+                                <i data-lucide="trophy" class="w-3.5 h-3.5 text-amber-600"></i><span>Standings</span>
+                            </button>
+                            <button onclick="abortToSetup()" title="Edit Players / Restart" class="p-2 text-slate-400 hover:text-slate-700 bg-slate-100 rounded-xl">
+                                <i data-lucide="settings" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-8 gap-1.5 pt-1 print:hidden" id="round-progress-bars"></div>
+
+                    <div id="mini-standings-drawer" class="hidden pt-3 border-t border-slate-100 space-y-2">
+                        <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Current Game Standings</div>
+                        <div id="mini-standings-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                    </div>
+                </div>
+
+                <div class="bg-brand-900 text-brand-50 rounded-xl px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 shadow-sm print:hidden">
+                    <div class="flex items-center space-x-2">
+                        <i data-lucide="info" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                        <span>Separate cards with spaces, words with <strong>&</strong>, and unplayed cards with <strong>-</strong> (e.g. <code class="bg-brand-700 px-1.5 py-0.5 rounded text-amber-300">c r y & th e -t</code>)</span>
+                    </div>
+                    <span class="text-[11px] text-amber-300 font-semibold">LW +10 auto-awards once all enter</span>
+                </div>
+
+                <div id="round-players-cards" class="space-y-4"></div>
+
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center justify-between gap-3 sticky bottom-2 z-30 print:hidden">
+                    <button onclick="prevWizardStep()" id="btn-prev-round" class="px-4 py-3 rounded-xl font-bold text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center space-x-1.5">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i><span>Back</span>
+                    </button>
+                    <div class="text-center hidden sm:block">
+                        <div class="text-xs font-bold text-slate-700" id="footer-round-status">0 of 4 players entered</div>
+                        <div class="text-[11px] text-slate-400">Auto-saved locally</div>
+                    </div>
+                    <button onclick="nextWizardStep()" id="btn-next-round" class="flex-1 sm:flex-initial px-6 py-3 rounded-xl font-extrabold text-sm text-white bg-brand-600 hover:bg-brand-700 shadow-md transition-all flex items-center justify-center space-x-2">
+                        <span id="btn-next-round-label">Next Round</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4" id="btn-next-round-icon"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- STEP C: FINAL GAME RESULTS & FUN STATS -->
+            <div id="wizard-step-summary" class="hidden space-y-6">
+                <div class="bg-gradient-to-br from-brand-900 via-brand-700 to-brand-900 text-white rounded-2xl p-6 sm:p-8 shadow-lg text-center space-y-3 relative overflow-hidden">
+                    <div class="inline-flex items-center space-x-1.5 bg-amber-400 text-brand-900 font-extrabold text-xs uppercase tracking-wider px-3 py-1 rounded-full shadow">
+                        <i data-lucide="trophy" class="w-3.5 h-3.5"></i><span>Game Complete & Saved!</span>
+                    </div>
+                    <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight" id="summary-winner-title">Winner: -</h2>
+                    <p class="text-brand-100 text-sm" id="summary-winner-subtitle">Final Score: 0 pts</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 class="font-bold text-slate-800 text-lg flex items-center space-x-2">
+                            <i data-lucide="medal" class="w-5 h-5 text-amber-500"></i><span>Final Game Standings</span>
+                        </h3>
+                        <span class="text-xs text-emerald-600 font-bold bg-emerald-50 px-2.5 py-1 rounded-full">Synced to Google Sheet</span>
+                    </div>
+                    <div id="summary-podium-list" class="space-y-3"></div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+                    <div class="border-b border-slate-100 pb-3">
+                        <h3 class="font-bold text-slate-800 text-lg flex items-center space-x-2">
+                            <i data-lucide="sparkles" class="w-5 h-5 text-purple-500"></i><span>Game Highlights & Fun Stats</span>
+                        </h3>
+                        <p class="text-xs text-slate-500">Standout moments from this match</p>
+                    </div>
+                    <div id="summary-fun-stats-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                    <div class="px-5 py-4 bg-slate-50 border-b border-slate-200">
+                        <h3 class="font-bold text-slate-800 text-base">Round-by-Round Recap</h3>
+                    </div>
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-100 border-b border-slate-200 font-bold text-slate-600 uppercase">
+                                    <th class="p-3">Player</th>
+                                    <th class="p-2 text-center">3C</th><th class="p-2 text-center">4C</th><th class="p-2 text-center">5C</th><th class="p-2 text-center">6C</th>
+                                    <th class="p-2 text-center">7C</th><th class="p-2 text-center">8C</th><th class="p-2 text-center">9C</th><th class="p-2 text-center">10C</th>
+                                    <th class="p-2 text-center">LW</th><th class="p-2 text-center">1st Out</th><th class="p-3 text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="summary-recap-tbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 print:hidden">
+                    <button onclick="resetStepGame(false)" class="flex-1 py-3.5 px-6 bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-sm rounded-xl shadow-md transition-all flex items-center justify-center space-x-2">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i><span>Start Another Game</span>
+                    </button>
+                    <button onclick="switchTab('dashboard')" class="flex-1 py-3.5 px-6 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-bold text-sm rounded-xl shadow-sm transition-all flex items-center justify-center space-x-2">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4 text-brand-600"></i><span>View Dashboard & Stats</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- TAB 2: DASHBOARD & ANALYTICS                                      -->
+        <!-- ================================================================= -->
+        <div id="tab-dashboard" class="tab-content hidden space-y-6">
+
+            <!-- SHARED SEASON / YEAR FILTER BAR -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="calendar" class="w-4 h-4 text-brand-600"></i>
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Season Filter:</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5 js-year-filter-pills"></div>
+            </div>
+
+            <!-- TROPHY CASE SHOWCASE -->
+            <div class="bg-gradient-to-br from-brand-900 via-brand-800 to-brand-900 rounded-2xl p-5 shadow-md text-white space-y-4">
+                <div class="flex items-center justify-between border-b border-brand-700/70 pb-3">
+                    <div class="flex items-center space-x-2">
+                        <div class="p-1.5 bg-amber-400 text-brand-900 rounded-lg"><i data-lucide="trophy" class="w-5 h-5"></i></div>
+                        <div>
+                            <h3 class="font-extrabold text-lg leading-none" id="dashboard-trophy-title">All-Time Trophy Case</h3>
+                            <p class="text-[11px] text-brand-100/75 mt-1" id="dashboard-trophy-subtitle">Current record holders across all recorded matches</p>
+                        </div>
+                    </div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2.5 py-1 rounded-full">Hall of Fame</span>
+                </div>
+                <div id="dashboard-trophy-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+
+            <!-- TOP KPI SUMMARY CARDS -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center space-x-4">
+                    <div class="p-3 bg-brand-50 rounded-xl text-brand-600"><i data-lucide="gamepad-2" class="w-6 h-6"></i></div>
+                    <div>
+                        <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Games</div>
+                        <div class="text-2xl font-extrabold text-slate-900" id="stat-total-games">0</div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center space-x-4">
+                    <div class="p-3 bg-amber-50 rounded-xl text-amber-500"><i data-lucide="crown" class="w-6 h-6"></i></div>
+                    <div>
+                        <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider" id="stat-high-label">All-Time High</div>
+                        <div class="text-2xl font-extrabold text-slate-900" id="stat-all-time-high">0</div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center space-x-4">
+                    <div class="p-3 bg-emerald-50 rounded-xl text-emerald-600"><i data-lucide="users" class="w-6 h-6"></i></div>
+                    <div>
+                        <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Players</div>
+                        <div class="text-2xl font-extrabold text-slate-900" id="stat-total-players">0</div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center space-x-4">
+                    <div class="p-3 bg-purple-50 rounded-xl text-purple-600"><i data-lucide="award" class="w-6 h-6"></i></div>
+                    <div>
+                        <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Avg Score</div>
+                        <div class="text-2xl font-extrabold text-slate-900" id="stat-avg-score">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TOP 5 SCORES & TOP ROUND SCORES -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+                    <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                        <h3 class="font-bold text-slate-800 text-lg flex items-center space-x-2">
+                            <i data-lucide="trophy" class="w-5 h-5 text-amber-500"></i><span>Top 5 Game Scores</span>
+                        </h3>
+                        <span class="text-xs text-slate-400 font-medium js-season-badge">All Years</span>
+                    </div>
+                    <div id="top-5-games-list" class="space-y-2"></div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+                    <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                        <h3 class="font-bold text-slate-800 text-lg flex items-center space-x-2">
+                            <i data-lucide="zap" class="w-5 h-5 text-brand-500"></i><span>Top Score per Round</span>
+                        </h3>
+                        <span class="text-xs text-slate-400 font-medium">Card Round Highs</span>
+                    </div>
+                    <div id="top-round-scores-list" class="grid grid-cols-2 gap-2"></div>
+                </div>
+            </div>
+
+            <!-- ROUND-BY-ROUND SCORING CURVE (3C -> 10C AVERAGES) -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-3 gap-1">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg flex items-center space-x-2">
+                            <i data-lucide="trending-up" class="w-5 h-5 text-emerald-600"></i>
+                            <span>Round-by-Round Scoring Curve (3C → 10C)</span>
+                        </h3>
+                        <p class="text-xs text-slate-500">Average points scored across all players in each card round</p>
+                    </div>
+                    <span class="text-xs text-slate-400 font-medium js-season-badge self-start sm:self-auto">All Years</span>
+                </div>
+                <div id="round-curve-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2.5"></div>
+            </div>
+
+            <!-- ALL PLAYERS DASHBOARD TABLE (SORTABLE) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg">All Players Dashboard</h3>
+                        <p class="text-xs text-slate-500">Click any column header to sort • Tap a player name to open their full spotlight</p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100/70 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider select-none">
+                                <th onclick="sortDashboardPlayers('name')" class="p-3.5 cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Player Name <span class="js-dash-sort-ind" data-col="name"></span></th>
+                                <th onclick="sortDashboardPlayers('games')" class="p-3.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors"># Games Played <span class="js-dash-sort-ind" data-col="games"></span></th>
+                                <th onclick="sortDashboardPlayers('wins')" class="p-3.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Wins <span class="js-dash-sort-ind" data-col="wins"></span></th>
+                                <th onclick="sortDashboardPlayers('winRate')" class="p-3.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Win % <span class="js-dash-sort-ind" data-col="winRate"></span></th>
+                                <th onclick="sortDashboardPlayers('exactAvg')" class="p-3.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">AVG Score <span class="js-dash-sort-ind" data-col="exactAvg">▼</span></th>
+                                <th onclick="sortDashboardPlayers('highestScore')" class="p-3.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Highest Score <span class="js-dash-sort-ind" data-col="highestScore"></span></th>
+                                <th onclick="sortDashboardPlayers('longestWords')" class="p-3.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors"># Longest Word Bonuses <span class="js-dash-sort-ind" data-col="longestWords"></span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="all-players-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TABLE LINEUPS & OPPONENT MATCHUP EXPLORER -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-3 gap-2">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg flex items-center space-x-2">
+                            <i data-lucide="users-round" class="w-5 h-5 text-brand-600"></i>
+                            <span>Table Lineups & Opponent Matchups</span>
+                        </h3>
+                        <p class="text-xs text-slate-500">See how players perform in frequent groups or select specific players to compare head-to-head</p>
+                    </div>
+                    <span class="text-xs text-slate-400 font-medium js-season-badge self-start sm:self-auto">All Years</span>
+                </div>
+
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Interactive Lineup Explorer (Tap 2+ Players)</span>
+                        <div class="flex items-center space-x-1.5">
+                            <button onclick="setMatchupExactMode(false)" id="btn-matchup-subset" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-brand-600 text-white transition-colors">All Shared Games</button>
+                            <button onclick="setMatchupExactMode(true)" id="btn-matchup-exact" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition-colors">Exact Table Only</button>
+                            <button onclick="clearMatchupSelection()" id="btn-matchup-clear" class="hidden px-2 py-1 rounded-lg text-[11px] font-bold text-rose-600 hover:bg-rose-50 transition-colors">Clear</button>
+                        </div>
+                    </div>
+
+                    <div id="matchup-player-chips" class="flex flex-wrap gap-1.5"></div>
+                    <div id="matchup-explorer-results"></div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1">
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center space-x-1.5">
+                                <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-brand-500"></i>
+                                <span>Most Frequent Table Lineups</span>
+                            </h4>
+                            <span class="text-[11px] text-slate-400">Exact Roster</span>
+                        </div>
+                        <div id="frequent-lineups-list" class="space-y-2"></div>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center space-x-1.5">
+                                <i data-lucide="swords" class="w-3.5 h-3.5 text-amber-500"></i>
+                                <span>Top Head-to-Head Pairings</span>
+                            </h4>
+                            <span class="text-[11px] text-slate-400">Shared Games</span>
+                        </div>
+                        <div id="top-pairings-list" class="space-y-2"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- TAB 3: WORD ANALYTICS & VOCABULARY STATS                          -->
+        <!-- ================================================================= -->
+        <div id="tab-word-stats" class="tab-content hidden space-y-6">
+
+            <!-- SHARED SEASON / YEAR FILTER BAR -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="calendar" class="w-4 h-4 text-brand-600"></i>
+                    <div>
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Season Filter:</span>
+                        <span class="text-[11px] text-slate-400 ml-1.5 hidden sm:inline">(Click any word in the lists below to open its Merriam-Webster definition)</span>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-1.5 js-year-filter-pills"></div>
+            </div>
+
+            <!-- TOP WORD KPI CARDS -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center space-x-4">
+                    <div class="p-3 bg-brand-50 rounded-xl text-brand-600"><i data-lucide="whole-word" class="w-6 h-6"></i></div>
+                    <div>
+                        <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Words Played</div>
+                        <div class="text-2xl font-extrabold text-slate-900" id="wstat-total-words">0</div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center space-x-4">
+                    <div class="p-3 bg-emerald-50 rounded-xl text-emerald-600"><i data-lucide="sparkles" class="w-6 h-6"></i></div>
+                    <div>
+                        <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Unique Vocabulary</div>
+                        <div class="text-2xl font-extrabold text-slate-900" id="wstat-unique-words">0</div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center space-x-4">
+                    <div class="p-3 bg-amber-50 rounded-xl text-amber-500"><i data-lucide="ruler" class="w-6 h-6"></i></div>
+                    <div>
+                        <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Longest Word</div>
+                        <div class="text-lg font-extrabold text-slate-900 uppercase leading-tight" id="wstat-longest-word">-</div>
+                        <div class="text-[11px] text-slate-400" id="wstat-longest-word-player"></div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center space-x-4">
+                    <div class="p-3 bg-purple-50 rounded-xl text-purple-600"><i data-lucide="gem" class="w-6 h-6"></i></div>
+                    <div>
+                        <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Hardest Word</div>
+                        <div class="text-lg font-extrabold text-slate-900 uppercase leading-tight" id="wstat-hardest-word">-</div>
+                        <div class="text-[11px] text-slate-400" id="wstat-hardest-word-player"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HARDEST & RAREST WORDS RANKING CARD -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-3 gap-2">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg flex items-center space-x-2">
+                            <i data-lucide="gem" class="w-5 h-5 text-purple-600"></i>
+                            <span>Hardest & Rarest Words Played</span>
+                        </h3>
+                        <span class="text-xs text-slate-400 font-medium">Scored using 118-card deck draw probability, all-time rarity & common-word penalty</span>
+                    </div>
+                    <button onclick="toggleDifficultyModal(true)" class="self-start sm:self-auto inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 transition-colors shrink-0 print:hidden">
+                        <i data-lucide="help-circle" class="w-3.5 h-3.5"></i><span>How It's Scored & Tester</span>
+                    </button>
+                </div>
+                <div id="hardest-words-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- COMMON & LONGEST WORDS -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+                    <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                        <h3 class="font-bold text-slate-800 text-lg flex items-center space-x-2">
+                            <i data-lucide="flame" class="w-5 h-5 text-amber-500"></i><span>Most Commonly Played Words</span>
+                        </h3>
+                        <span class="text-xs text-slate-400 font-medium">Top 10</span>
+                    </div>
+                    <div id="common-words-list" class="space-y-2"></div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+                    <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                        <h3 class="font-bold text-slate-800 text-lg flex items-center space-x-2">
+                            <i data-lucide="award" class="w-5 h-5 text-brand-500"></i><span>Longest Words Recorded</span>
+                        </h3>
+                        <span class="text-xs text-slate-400 font-medium">Top 10 by Letters</span>
+                    </div>
+                    <div id="longest-words-list" class="space-y-2"></div>
+                </div>
+            </div>
+
+            <!-- VOCABULARY & WORD DIFFICULTY BY PLAYER (SORTABLE) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg">Vocabulary & Word Difficulty by Player</h3>
+                        <p class="text-xs text-slate-500">Click any column header to sort • Tap a player name to inspect their full profile</p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-100/70 border-b border-slate-200 text-[10px] font-bold text-slate-600 uppercase tracking-tight leading-tight select-none">
+                                <th onclick="sortPlayerWordStats('player')" class="px-2 py-2.5 cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Player <span class="js-sort-ind" data-col="player"></span></th>
+                                <th onclick="sortPlayerWordStats('totalWords')" class="px-1.5 py-2.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Total<br>Words <span class="js-sort-ind" data-col="totalWords"></span></th>
+                                <th onclick="sortPlayerWordStats('uniqueCount')" class="px-1.5 py-2.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Unique<br>Words <span class="js-sort-ind" data-col="uniqueCount"></span></th>
+                                <th onclick="sortPlayerWordStats('varietyPct')" class="px-1.5 py-2.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Word<br>Variety <span class="js-sort-ind" data-col="varietyPct"></span></th>
+                                <th onclick="sortPlayerWordStats('legendaryCount')" class="px-1.5 py-2.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors" title="Number of Legendary tier (55+ difficulty) words played"># Legen-<br>dary <span class="js-sort-ind" data-col="legendaryCount"></span></th>
+                                <th onclick="sortPlayerWordStats('avgWordPts')" class="px-1.5 py-2.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Avg<br>Pts <span class="js-sort-ind" data-col="avgWordPts"></span></th>
+                                <th onclick="sortPlayerWordStats('avgDiff')" class="px-1.5 py-2.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Avg<br>Diff <span class="js-sort-ind" data-col="avgDiff">▼</span></th>
+                                <th onclick="sortPlayerWordStats('avgLen')" class="px-1.5 py-2.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Avg<br>Len <span class="js-sort-ind" data-col="avgLen"></span></th>
+                                <th class="px-2 py-2.5">Most<br>Played</th>
+                                <th class="px-2 py-2.5">Signature<br>Exclusive Words</th>
+                            </tr>
+                        </thead>
+                        <tbody id="player-word-stats-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- WORD DIFFICULTY BREAKDOWN TABLE (SORTABLE, 4 TIERS: 55+, 45-54, 35-44, <35) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="px-5 py-4 bg-slate-50 border-b border-slate-200">
+                    <h3 class="font-bold text-slate-800 text-lg">Word Difficulty Breakdown</h3>
+                    <p class="text-xs text-slate-500">Click any column header to sort • Everyday words & common inflections receive -25 pts and classify as Common</p>
+                </div>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-100/70 border-b border-slate-200 text-[10px] font-bold text-slate-600 uppercase tracking-tight leading-tight select-none">
+                                <th onclick="sortDifficultyBreakdown('player')" class="px-3 py-2.5 cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Player <span class="js-tier-sort-ind" data-col="player"></span></th>
+                                <th onclick="sortDifficultyBreakdown('totalWords')" class="px-2 py-2.5 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Total Words <span class="js-tier-sort-ind" data-col="totalWords">▼</span></th>
+                                <th onclick="sortDifficultyBreakdown('Legendary')" class="px-2 py-2.5 text-center text-purple-800 cursor-pointer hover:bg-slate-200/50 transition-colors">Legendary <span class="js-tier-sort-ind" data-col="Legendary"></span><br><span class="font-normal text-[9px] text-purple-600">(55+)</span></th>
+                                <th onclick="sortDifficultyBreakdown('Epic')" class="px-2 py-2.5 text-center text-amber-800 cursor-pointer hover:bg-slate-200/50 transition-colors">Epic <span class="js-tier-sort-ind" data-col="Epic"></span><br><span class="font-normal text-[9px] text-amber-600">(45–54)</span></th>
+                                <th onclick="sortDifficultyBreakdown('Rare')" class="px-2 py-2.5 text-center text-slate-700 cursor-pointer hover:bg-slate-200/50 transition-colors">Rare <span class="js-tier-sort-ind" data-col="Rare"></span><br><span class="font-normal text-[9px] text-slate-500">(35–44)</span></th>
+                                <th onclick="sortDifficultyBreakdown('Common')" class="px-2 py-2.5 text-center text-slate-600 cursor-pointer hover:bg-slate-200/50 transition-colors">Common <span class="js-tier-sort-ind" data-col="Common"></span><br><span class="font-normal text-[9px] text-slate-400">(<35 or Common List)</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="difficulty-breakdown-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- TAB 4: GAME HISTORY LOG (SORTABLE)                                -->
+        <!-- ================================================================= -->
+        <div id="tab-history" class="tab-content hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="p-5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg">Scoreboard Match History</h3>
+                        <p class="text-xs text-slate-500">Click any column header to sort • Click any word to open its Merriam-Webster definition</p>
+                    </div>
+                    <div class="flex items-center space-x-3 print:hidden">
+                        <div class="relative">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                            <input type="text" id="history-search" onkeyup="renderHistoryTable()" placeholder="Search player, date, or word..." class="pl-9 pr-3 py-1.5 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                    </div>
+                </div>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100/70 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider select-none">
+                                <th onclick="sortHistoryTable('player')" class="p-3 cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Player <span class="js-hist-sort-ind" data-col="player"></span></th>
+                                <th onclick="sortHistoryTable('date')" class="p-3 cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Date <span class="js-hist-sort-ind" data-col="date">▼</span></th>
+                                <th onclick="sortHistoryTable('c3')" class="p-2 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">3C <span class="js-hist-sort-ind" data-col="c3"></span></th>
+                                <th onclick="sortHistoryTable('c4')" class="p-2 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">4C <span class="js-hist-sort-ind" data-col="c4"></span></th>
+                                <th onclick="sortHistoryTable('c5')" class="p-2 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">5C <span class="js-hist-sort-ind" data-col="c5"></span></th>
+                                <th onclick="sortHistoryTable('c6')" class="p-2 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">6C <span class="js-hist-sort-ind" data-col="c6"></span></th>
+                                <th onclick="sortHistoryTable('c7')" class="p-2 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">7C <span class="js-hist-sort-ind" data-col="c7"></span></th>
+                                <th onclick="sortHistoryTable('c8')" class="p-2 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">8C <span class="js-hist-sort-ind" data-col="c8"></span></th>
+                                <th onclick="sortHistoryTable('c9')" class="p-2 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">9C <span class="js-hist-sort-ind" data-col="c9"></span></th>
+                                <th onclick="sortHistoryTable('c10')" class="p-2 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">10C <span class="js-hist-sort-ind" data-col="c10"></span></th>
+                                <th onclick="sortHistoryTable('longestCount')" class="p-2 text-center cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors"># LW <span class="js-hist-sort-ind" data-col="longestCount"></span></th>
+                                <th onclick="sortHistoryTable('total')" class="p-3 text-right cursor-pointer hover:text-brand-700 hover:bg-slate-200/50 transition-colors">Total <span class="js-hist-sort-ind" data-col="total"></span></th>
+                                <th class="p-3 min-w-[200px]">Words Played</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- WORD DIFFICULTY SCORING GUIDE & TESTER MODAL                          -->
+    <!-- ===================================================================== -->
+    <div id="difficulty-guide-modal" onclick="if(event.target === this) toggleDifficultyModal(false)" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 print:hidden">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-brand-900 text-white px-5 py-4 flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <div class="p-1.5 bg-purple-500/20 border border-purple-400/40 rounded-lg text-purple-300"><i data-lucide="gem" class="w-4 h-4"></i></div>
+                    <div>
+                        <h3 class="font-extrabold text-base leading-tight">Word Difficulty & Rarity Scoring</h3>
+                        <p class="text-[11px] text-brand-100/75">118-card deck odds, English familiarity & all-time group rarity</p>
+                    </div>
+                </div>
+                <button onclick="toggleDifficultyModal(false)" class="p-1.5 rounded-lg text-brand-100 hover:text-white hover:bg-brand-700/60 transition-colors"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+
+            <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto custom-scrollbar text-xs text-slate-600">
+                <div class="p-3.5 rounded-xl bg-brand-50/70 border border-brand-200 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-brand-900 flex items-center space-x-1">
+                            <i data-lucide="flask-conical" class="w-3.5 h-3.5 text-brand-600"></i>
+                            <span>Interactive Word Difficulty Tester</span>
+                        </span>
+                        <span class="text-[10px] text-brand-700 font-semibold">Live Preview</span>
+                    </div>
+                    <input type="text" id="word-tester-input" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false"
+                        placeholder="Type any word (e.g. quartz, zephyr, clothing)..." oninput="updateWordDifficultyTester()"
+                        class="w-full px-3 py-2 bg-white border border-brand-300 rounded-xl text-xs font-bold text-slate-800 uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <div id="word-tester-output" class="text-[11px] text-slate-500 italic">Type a word above to see its exact card points, 118-card draw odds, difficulty score, and tier.</div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Point Formula (6 Factors)</div>
+                    <div class="divide-y divide-slate-100 border border-slate-200/80 rounded-xl overflow-hidden">
+                        <div class="p-2.5 bg-slate-50/60 flex justify-between items-start gap-3">
+                            <div><span class="font-bold text-slate-800">1. Base Card Points</span><p class="text-[11px] text-slate-500">Sum of official Quiddler card values (QU=9, CL=10, IN=7, TH=9, ER=7).</p></div>
+                            <span class="font-extrabold text-brand-700 shrink-0">+2 to 15 / card</span>
+                        </div>
+                        <div class="p-2.5 flex justify-between items-start gap-3">
+                            <div><span class="font-bold text-slate-800">2. Word Length Bonus</span><p class="text-[11px] text-slate-500">+4 pts for every letter beyond 3 letters.</p></div>
+                            <span class="font-extrabold text-brand-700 shrink-0">+4 / extra letter</span>
+                        </div>
+                        <div class="p-2.5 bg-slate-50/60 flex justify-between items-start gap-3">
+                            <div><span class="font-bold text-slate-800">3. Consonant Density</span><p class="text-[11px] text-slate-500">Bonus when 25% or fewer of the word's letters are vowels.</p></div>
+                            <span class="font-extrabold text-brand-700 shrink-0">+8 pts</span>
+                        </div>
+                        <div class="p-2.5 flex justify-between items-start gap-3">
+                            <div><span class="font-bold text-slate-800">4. Deck Draw Probability</span><p class="text-[11px] text-slate-500">Scales smoothly from the exact odds of drawing those cards (including QU, CL, IN, TH, ER) out of the 118-card deck.</p></div>
+                            <span class="font-extrabold text-purple-700 shrink-0">+0 to 10+ pts</span>
+                        </div>
+                        <div class="p-2.5 bg-slate-50/60 flex justify-between items-start gap-3">
+                            <div><span class="font-bold text-slate-800">5. All-Time Group Rarity</span><p class="text-[11px] text-slate-500">Played 1x ever (+6 pts) or 2x ever (+2 pts) across all years.</p></div>
+                            <span class="font-extrabold text-amber-700 shrink-0">+6 / +2 pts</span>
+                        </div>
+                        <div class="p-2.5 flex justify-between items-start gap-3">
+                            <div><span class="font-bold text-slate-800">6. Everyday English Penalty</span><p class="text-[11px] text-slate-500">Everyday roots and common inflections (e.g. clothing, thinking, brown) receive a -25 pt penalty and lock to Common.</p></div>
+                            <span class="font-extrabold text-rose-600 shrink-0">-25 pts</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Rarity Tiers</div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-600 text-white shadow-sm">Legendary: 55+</span>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-400 text-brand-900 shadow-sm">Epic: 45–54</span>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-200 text-slate-800 border border-slate-300">Rare: 35–44</span>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">Common: <35 or Common List</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button onclick="toggleDifficultyModal(false)" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition-colors">Got It</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PLAYER SPOTLIGHT DEEP-DIVE MODAL                                      -->
+    <!-- ===================================================================== -->
+    <div id="player-spotlight-modal" onclick="if(event.target === this) closePlayerSpotlight()" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 print:hidden">
+        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-brand-900 text-white px-5 py-4 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div id="spotlight-avatar" class="w-10 h-10 rounded-xl bg-amber-400 text-brand-900 font-extrabold text-lg flex items-center justify-center shadow-inner">P</div>
+                    <div>
+                        <h3 class="font-extrabold text-lg leading-tight" id="spotlight-player-name">Player Name</h3>
+                        <p class="text-[11px] text-brand-100/80" id="spotlight-season-label">All Years • Player Profile</p>
+                    </div>
+                </div>
+                <button onclick="closePlayerSpotlight()" class="p-1.5 rounded-lg text-brand-100 hover:text-white hover:bg-brand-700/60 transition-colors"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+
+            <div id="spotlight-body" class="p-5 space-y-5 max-h-[80vh] overflow-y-auto custom-scrollbar text-xs"></div>
+
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button onclick="closePlayerSpotlight()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition-colors">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-slate-900 text-slate-400 text-xs py-6 mt-auto print:hidden">
+        <div class="max-w-7xl mx-auto px-4 text-center space-y-2">
+            <p>© Quiddler Scorecard & Analytics Hub — Built for fast tabletop scoring & stat tracking.</p>
+            <p class="text-slate-500">Quiddler is a registered trademark of Set Enterprises Inc.</p>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- SCRIPT LOGIC                                                          -->
+    <!-- ===================================================================== -->
+    <script>
+        // === 1. CONFIG, DICTIONARY, DECK DISTRIBUTION & SAFE STORAGE ===
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwR5kPGu9Y_CvexfRQcBRyDTE2M2_BHRcpy452MjOqk1-f-aI3YaBKIO-mJq9HWGFhp_Q/exec';
+        const STEP_STORAGE_KEY = 'quiddler_step_wizard_game_v1';
+
+        const LETTER_VALUES = {
+            a:2, b:8, c:8, d:5, e:2, f:6, g:6, h:7, i:2, j:13, k:8, l:3, m:5,
+            n:5, o:2, p:6, q:15, r:5, s:3, t:3, u:4, v:11, w:10, x:12, y:4, z:14,
+            qu:9, cl:10, in:7, th:9, er:7
+        };
+
+        const QUIDDLER_DECK_SIZE = 118;
+        const QUIDDLER_DECK_COUNTS = {
+            e: 12,
+            a: 10,
+            i: 8, o: 8,
+            l: 6, n: 6, r: 6, s: 6, t: 6, u: 6, y: 6,
+            d: 4, g: 4, h: 4, m: 4, p: 4,
+            b: 2, c: 2, f: 2, j: 2, k: 2, q: 2, v: 2, w: 2, x: 2, z: 2,
+            qu: 2, cl: 2, in: 2, th: 2, er: 2
+        };
+
+        const CARD_ROUNDS = [3, 4, 5, 6, 7, 8, 9, 10].map((cards, id) => ({ id, cards, label: `${cards} Cards` }));
+
+        const COMMON_ENGLISH_WORDS = new Set((
+            'a about above accept account across act action active activity actor actual add address admit adult advance advice ' +
+            'affair affect afford afraid after afternoon again against age agency agent ago agree ahead aid aim air airport alarm ' +
+            'album alive all allow almost alone along already also alter although always am among amount ancient and anger angle ' +
+            'angry animal ankle announce annual another answer any anybody anyone anything anyway anywhere apart apartment appear ' +
+            'apple apply appoint approach area argue arm army around arrange arrest arrive art article artist as ash aside ask ' +
+            'asleep assist assume assure at attack attempt attend attention attitude attract aunt author auto available average ' +
+            'avoid awake award aware away awful baby back background bad bag bake balance ball ban band bank bar bare barely barn ' +
+            'base baseball basic basis basket bath bathe battle be beach bean bear beat beautiful beauty because become bed bedroom ' +
+            'bee beef beer before beg begin beginning behave behavior behind being belief believe bell belong below belt bench bend ' +
+            'beneath benefit beside besides best bet better between beyond bicycle big bike bill bin bind bird birth birthday bit ' +
+            'bite bitter black blade blame blank blanket blind block blood blow blue board boat body boil bomb bone book boot border ' +
+            'bore born borrow boss both bother bottle bottom bound bowl box boy brain branch brand brave bread break breakfast breast ' +
+            'breath breathe brick bridge brief bright bring broad broke broken brother brown brush bucket budget build building ' +
+            'bullet bunch burn burst bury bus bush business busy but butter button buy buyer by cabin cabinet cable cage cake calculate ' +
+            'call calm camera camp campaign can cancel cancer candidate candy cap capable capital captain capture car card care career ' +
+            'careful carry case cash cast cat catch cause ceiling celebrate cell center central century certain chain chair challenge ' +
+            'champion chance change channel chapter character charge charity chart chase cheap check cheek cheer cheese chef chemical ' +
+            'chest chicken chief child children chimney chin chip chocolate choice choose church cigarette circle citizen city civil ' +
+            'claim class classic classroom clean clear clerk clever client cliff climate climb clock close closed closely closet ' +
+            'cloth clothe clothes clothing cloud club coach coal coast coat coffee coin cold collar collect college color column ' +
+            'combine come comfort comfortable command comment common communicate community company compare compete complain complete ' +
+            'computer concern condition conduct confirm connect consider consist constant construct contact contain content contest ' +
+            'continue contract control cook cookie cool copy corn corner correct cost cottage cotton couch could count country ' +
+            'county couple courage course court cousin cover cow crack craft crash crazy cream create creature credit crew crime ' +
+            'crisis critic crop cross crowd cruel cry culture cup cure curious current curtain curve custom customer cut cute cycle ' +
+            'dad daily damage dance danger dangerous dare dark darkness data date daughter dawn day dead deal dear death debate ' +
+            'debt decade decide decision declare deep defeat defend defense degree delay deliver demand deny department depend ' +
+            'depth describe desert deserve design desire desk detail determine develop device devil diamond did die diet differ ' +
+            'difference different difficult difficulty dig dinner direct direction director dirt dirty disagree disappear disaster ' +
+            'discover discuss disease dish dismiss display distance distant divide do doctor document dog dollar door double ' +
+            'doubt down dozen drag draw drawer dream dress drink drive driver drop drug dry duck due dull during dust duty each ' +
+            'eager ear early earn earth ease easily east eastern easy eat edge educate education effect effective effort egg eight ' +
+            'either elder elect electric element else email embarrass emerge emotion emphasize employ employee employer empty enable ' +
+            'encourage end enemy energy engage engine engineer enjoy enormous enough enter entire entrance entry environment equal ' +
+            'equipment escape especially essay essential establish estate estimate even evening event eventually ever every everybody ' +
+            'everyone everything everywhere evidence evil exact examine example excellent except exchange excite excitement excuse ' +
+            'exercise exist exit expect expensive experience experiment expert explain explode explore express extend extra extreme ' +
+            'eye face fact factor factory fail failure fair fairly faith fall false familiar family famous fan fancy far farm ' +
+            'farmer fashion fast fat father fault favor favorite fear feature feed feel feeling fellow female fence festival few ' +
+            'field fierce fight figure file fill film final finally finance find fine finger finish fire firm first fish fit ' +
+            'five fix flag flame flash flat flavor flight float flood floor flour flow flower fly focus fold folk follow food fool ' +
+            'foot football for force foreign forest forever forget forgive fork form formal former forward found foundation four ' +
+            'frame free freedom freeze fresh friend friendly friendship from front fruit fuel full fully fun function funny fur ' +
+            'furniture further future gain game garage garden gas gate gather general generally generate generation gentle gentleman ' +
+            'get ghost giant gift girl give glad glass glove go goal god gold golden good goodbye government grab grade gradual ' +
+            'grain grand grandfather grandmother grant grass grateful gray great green greet ground group grow growth guard guess ' +
+            'guest guide guilty gun guy habit hair half hall hand handle hang happen happily happiness happy harbor hard hardly ' +
+            'harm hat hate have he head health healthy hear heart heat heaven heavy height hello help helpful her here hero herself ' +
+            'hide high highly hill him himself hip hire his history hit hold hole holiday home honest honey honor hope horse hospital ' +
+            'host hot hotel hour house household how however huge human humor hundred hungry hunt hurry hurt husband ice idea ideal ' +
+            'identify if ignore ill illness image imagine immediate immediately impact important impossible improve in inch include ' +
+            'income increase indeed independent indicate individual industry inform information initial injure injury inner innocent ' +
+            'inside insist inspect instead instruct instruction instrument insurance intend interest interesting internal international ' +
+            'internet interview into introduce invent invest investigate invite iron is island issue it item its itself jacket jam ' +
+            'jar jaw jeans jet job join joint joke journey joy judge judgment juice jump junior just justice keep key kick kid kill ' +
+            'kind king kiss kitchen knee knife knock know knowledge lab label labor lack lady lake lamp land landscape language large ' +
+            'largely last late later laugh law lawyer lay layer lazy lead leader leaf league lean learn least leather leave lecture ' +
+            'left leg legal lemon lend length less lesson let letter level library lie life lift light like likely limit line link ' +
+            'lip list listen literature little live load local lock log lonely long look loose lose loss lost lot loud love lovely ' +
+            'low luck lucky lunch machine mad magazine mail main mainly maintain major majority make male mall man manage management ' +
+            'manager manner many map march mark market marriage marry mass master match material matter may maybe me meal mean meaning ' +
+            'measure meat medical medicine meet meeting member memory mention menu mere message metal method middle might mile milk ' +
+            'million mind mine mineral minister minor minute mirror miss mistake mix mixture mobile mode model modern mom moment ' +
+            'money monitor month mood moon moral more morning most mostly mother motion motor mountain mouse mouth move movement ' +
+            'movie much mud multiple murder muscle music musical must my myself mystery nail name narrow nation national native ' +
+            'natural naturally nature near nearby nearly neat necessary neck need negative neighbor neighborhood neither nerve nervous ' +
+            'net network never new news newspaper next nice night nine no nobody noise none nor normal normally north northern nose ' +
+            'not note nothing notice novel now nowhere number nurse nut object observe obtain obvious occasion occur ocean of off ' +
+            'offer office officer official often oil ok okay old on once one only onto open operate operation opinion opponent ' +
+            'opportunity oppose opposite option or orange order ordinary organize original other otherwise ought our ourselves out ' +
+            'outside oven over overall overcome owe own owner pack package page pain painful paint painter pair pale pan panel ' +
+            'pants paper parent park part particular particularly partner party pass passage passenger past path patient pattern pause ' +
+            'pay payment peace peaceful pen pencil people pepper per percent perfect perfectly perform performance perhaps period ' +
+            'permanent permission permit person personal personally persuade pet phone photo photograph physical piano pick picture ' +
+            'pie piece pig pile pilot pin pink pipe pitch place plain plan plane planet plant plastic plate platform play player ' +
+            'pleasant please pleasure plenty plus pocket poem poet point police policy polite political politics pool poor pop popular ' +
+            'population port portion position positive possess possible possibly post pot potato pound pour powder power powerful ' +
+            'practical practice praise pray prayer prefer prepare presence present preserve press pressure pretty prevent previous ' +
+            'price pride primary prince princess print prior prison prisoner private prize probably problem procedure process produce ' +
+            'product production profession professional professor profit program progress project promise promote proof proper properly ' +
+            'property protect protection proud prove provide public pull pump punish pupil purchase pure purpose push put quality ' +
+            'quarter queen question quick quickly quiet quietly quit quite race radio rail rain raise range rapid rapidly rare ' +
+            'rarely rate rather reach react reaction read reader ready real reality realize really reason reasonable recall receive ' +
+            'recent recently recognize recommend record recover red reduce refer reflect refuse regard region regular regularly ' +
+            'reject relate relation relationship relative relax release relevant relief relieve religion religious rely remain ' +
+            'remember remind remote remove rent repair repeat replace reply report represent request require research reserve ' +
+            'resident resist resolve resource respect respond response responsibility responsible rest restaurant result retain ' +
+            'retire return reveal review reward rice rich ride right ring rise risk river road rock role roll roof room root rope ' +
+            'rose rough roughly round route routine row royal rub ruin rule run rush sad safe safety sail salad salary sale salt ' +
+            'same sample sand satisfaction satisfy sauce save say scale scare scene schedule school science scientific scientist ' +
+            'score screen sea search season seat second secret section secure security see seed seek seem select selection self ' +
+            'sell send senior sense sensitive sentence separate series serious seriously serve service session set settle seven ' +
+            'several severe sex sexual shade shadow shake shall shame shape share sharp she sheet shelf shell shelter shift shine ' +
+            'ship shirt shock shoe shoot shop shore short shortly should shoulder shout show shower shut sick side sight sign signal ' +
+            'significant silence silent silk silly silver similar simple simply since sing single sink sir sister sit site situation ' +
+            'six size skill skin sky sleep slice slide slight slightly slip slow slowly small smart smell smile smoke smooth snap ' +
+            'snow so soap social society sock soft soil soldier solid solution solve some somebody somehow someone something sometimes ' +
+            'somewhat somewhere son song soon sorry sort soul sound soup source south southern space speak speaker special specific ' +
+            'speech speed spend spirit split sport spot spread spring square stable staff stage stair stamp stand standard star ' +
+            'stare start state station stay steal steam steel step stick still stock stomach stone stop store storm story straight ' +
+            'strange stranger stream street strength stretch strike string strong strongly structure struggle student study stuff ' +
+            'stupid style subject submit succeed success successful such sudden suddenly suffer sugar suggest suit summer sun ' +
+            'supply support suppose sure surely surface surprise surround survey survive suspect sweet swim swing switch symbol ' +
+            'system table tail take talk tall tank tap tape target task taste tax tea teach teacher team tear technology telephone ' +
+            'television tell temperature ten tend term terrible test text than thank thanks that the theater their them themselves ' +
+            'then theory there therefore these they thick thin thing think third this those though thought thousand threat threaten ' +
+            'three throat through throw thus ticket tie tight till time tiny tip tire tired title to today toe together tomorrow ' +
+            'tone tongue tonight too tool tooth top topic total totally touch tough tour toward town toy track trade tradition ' +
+            'traditional traffic train transfer transform translate transport travel treat treatment tree trick trip trouble truck ' +
+            'true truly trust truth try tube tune turn twelve twenty twice twin two type typical ugly ultimate unable uncle under ' +
+            'understand union unit unite universe university unknown unless unlike until unusual up upon upper upset urban us use ' +
+            'useful user usual usually vacation valley valuable value variety various vast vegetable vehicle version very victim ' +
+            'victory video view village visit visitor voice volume vote wage wait wake walk wall want war warm warn wash waste ' +
+            'watch water wave way we weak wealth weapon wear weather wedding week weigh weight welcome well west western wet what ' +
+            'whatever wheel when whenever where whereas wherever whether which while whisper white who whole whom whose why wide ' +
+            'widely wife wild will willing win wind window wine wing winter wire wise wish with within without woman wonder wonderful ' +
+            'wood wooden word work worker world worry worse worst worth would wrap write writer wrong yard year yellow yes yesterday ' +
+            'yet you young your yourself youth zero zone zoo'
+        ).split(/\s+/));
+
+        function isCommonEnglishWord(clean) {
+            if (!clean) return false;
+            if (COMMON_ENGLISH_WORDS.has(clean)) return true;
+
+            const len = clean.length;
+            if (len < 4) return false;
+
+            const candidates = [];
+            if (clean.endsWith('s') && !clean.endsWith('ss')) candidates.push(clean.slice(0, -1));
+            if (clean.endsWith('es')) candidates.push(clean.slice(0, -2));
+            if (clean.endsWith('ies') && len > 4) candidates.push(clean.slice(0, -3) + 'y');
+            if (clean.endsWith('ed') && len > 4) {
+                candidates.push(clean.slice(0, -2), clean.slice(0, -1));
+                if (len > 5 && clean[len - 3] === clean[len - 4]) candidates.push(clean.slice(0, -3));
+            }
+            if (clean.endsWith('ing') && len > 5) {
+                const stem = clean.slice(0, -3);
+                candidates.push(stem, stem + 'e');
+                if (stem.length > 2 && stem[stem.length - 1] === stem[stem.length - 2]) {
+                    candidates.push(stem.slice(0, -1));
+                }
+            }
+            if (clean.endsWith('er') && len > 4) {
+                candidates.push(clean.slice(0, -2), clean.slice(0, -1));
+                if (len > 5 && clean[len - 3] === clean[len - 4]) candidates.push(clean.slice(0, -3));
+            }
+            if (clean.endsWith('est') && len > 5) {
+                candidates.push(clean.slice(0, -3), clean.slice(0, -2));
+                if (len > 6 && clean[len - 4] === clean[len - 5]) candidates.push(clean.slice(0, -4));
+            }
+            if (clean.endsWith('ly') && len > 4) {
+                candidates.push(clean.slice(0, -2));
+                if (clean.endsWith('ily')) candidates.push(clean.slice(0, -3) + 'y');
+            }
+            if (clean.endsWith('y') && len > 4) {
+                candidates.push(clean.slice(0, -1), clean.slice(0, -1) + 'e');
+            }
+
+            return candidates.some(c => c.length >= 2 && COMMON_ENGLISH_WORDS.has(c));
+        }
+
+        let gameHistory = [];
+        let cachedGlobalWordCounts = {};
+        let selectedYearFilter = 'ALL';
+        let isSavingGame = false;
+        let toastTimer = null;
+
+        // Sort states for all sortable tables
+        let cachedDashboardPlayers = [];
+        let dashPlayerSortKey = 'exactAvg';
+        let dashPlayerSortDir = 'desc';
+
+        let cachedPlayerWordRows = [];
+        let playerWordSortKey = 'avgDiff';
+        let playerWordSortDir = 'desc';
+
+        let cachedDifficultyTotalWords = 0;
+        let cachedDifficultyAllTiers = { Legendary: 0, Epic: 0, Rare: 0, Common: 0 };
+        let difficultySortKey = 'totalWords';
+        let difficultySortDir = 'desc';
+
+        let historySortKey = 'date';
+        let historySortDir = 'desc';
+
+        let selectedMatchupPlayers = [];
+        let matchupExactMode = false;
+
+        let stepGame = {
+            phase: 'setup',
+            currentRound: 0,
+            players: ['Megan S', 'Brian S', 'Sam S', 'Milo S'],
+            roundData: CARD_ROUNDS.map(() => ({})),
+            completedSummary: null
+        };
+
+        function safeGetItem(key) {
+            try { return localStorage.getItem(key); } catch (e) { return null; }
+        }
+        function safeSetItem(key, val) {
+            try { localStorage.setItem(key, val); } catch (e) {}
+        }
+
+        // === 2. SCORING & DIFFICULTY ENGINE ===
+        const CARD_TOKEN_REGEX = /qu|cl|in|th|er|[a-z]/g;
+        function tokenizeCards(str) {
+            return (str && typeof str === 'string') ? (str.toLowerCase().match(CARD_TOKEN_REGEX) || []) : [];
+        }
+
+        function extractPlayedWords(text) {
+            if (!text || typeof text !== 'string') return [];
+            const words = [];
+            text.split('&').forEach(seg => {
+                const letters = [];
+                seg.toLowerCase().trim().split(/\s+/).filter(Boolean).forEach(tok => {
+                    if (!tok.startsWith('-')) letters.push(...tokenizeCards(tok));
+                });
+                if (letters.length > 0) words.push(letters.join(''));
+            });
+            return words;
+        }
+
+        function extractUnplayedCards(text) {
+            if (!text || typeof text !== 'string') return '';
+            const unplayed = [];
+            text.replace(/&/g, ' ').toLowerCase().trim().split(/\s+/).filter(Boolean).forEach(tok => {
+                if (tok.startsWith('-')) {
+                    const cards = tokenizeCards(tok.slice(1));
+                    cards.forEach(c => unplayed.push(`-${c}`));
+                }
+            });
+            return unplayed.join(' ');
+        }
+
+        function hasUnplayedCards(text) {
+            return extractUnplayedCards(text).length > 0;
+        }
+
+        function getMaxWordLetterCount(text) {
+            const words = extractPlayedWords(text);
+            return words.length ? Math.max(...words.map(w => w.length)) : 0;
+        }
+
+        function countCardsInString(text) {
+            if (!text || typeof text !== 'string') return 0;
+            return text.replace(/&/g, ' ').toLowerCase().trim().split(/\s+/).filter(Boolean)
+                .reduce((cnt, tok) => cnt + tokenizeCards(tok.startsWith('-') ? tok.slice(1) : tok).length, 0);
+        }
+
+        function calculateLettersScore(text) {
+            if (!text || typeof text !== 'string') return 0;
+            const raw = text.replace(/&/g, ' ').toLowerCase().trim().split(/\s+/).filter(Boolean)
+                .reduce((tot, tok) => {
+                    const neg = tok.startsWith('-');
+                    const pts = tokenizeCards(neg ? tok.slice(1) : tok).reduce((s, c) => s + (LETTER_VALUES[c] || 0), 0);
+                    return tot + (neg ? -pts : pts);
+                }, 0);
+            return Math.max(0, raw);
+        }
+
+        function getWordBaseCardPoints(word) {
+            const clean = word.toLowerCase().replace(/[^a-z]/g, '');
+            return clean ? tokenizeCards(clean).reduce((s, c) => s + (LETTER_VALUES[c] || 0), 0) : 0;
+        }
+
+        function calculateDeckDrawBonus(tokens) {
+            if (!tokens || !tokens.length) return { bonus: 0, oddsLabel: '1 in 1' };
+            const remaining = { ...QUIDDLER_DECK_COUNTS };
+            let deckSize = QUIDDLER_DECK_SIZE;
+            let probability = 1.0;
+
+            for (const tok of tokens) {
+                const count = remaining[tok] || 0;
+                if (count <= 0) {
+                    probability *= 0.5 / deckSize;
+                } else {
+                    probability *= count / deckSize;
+                    remaining[tok] = count - 1;
+                }
+                deckSize -= 1;
+            }
+
+            const logRarity = -Math.log10(probability);
+            const bonus = Math.round(Math.max(0, (logRarity - 4.0) * 1.5));
+            const inv = 1 / probability;
+            let oddsLabel = '';
+            if (inv >= 1e9) oddsLabel = `1 in ${(inv / 1e9).toFixed(1)}B`;
+            else if (inv >= 1e6) oddsLabel = `1 in ${(inv / 1e6).toFixed(1)}M`;
+            else if (inv >= 1e3) oddsLabel = `1 in ${Math.round(inv / 1e3)}K`;
+            else oddsLabel = `1 in ${Math.max(1, Math.round(inv))}`;
+
+            return { bonus, oddsLabel };
+        }
+
+        function calculateWordDifficulty(word, globalWordCounts) {
+            const clean = word.toLowerCase().replace(/[^a-z]/g, '');
+            if (!clean) {
+                return {
+                    score: 0, tier: 'Common', isCommonWord: true,
+                    badgeClass: 'bg-slate-100 text-slate-600',
+                    pillClass: 'bg-slate-100 text-slate-600 border border-slate-200',
+                    breakdown: ''
+                };
+            }
+
+            const tokens = tokenizeCards(clean);
+            const letterPoints = tokens.reduce((s, c) => s + (LETTER_VALUES[c] || 0), 0);
+            const lengthBonus = Math.max(0, (clean.length - 3) * 4);
+            const vowels = (clean.match(/[aeiouy]/g) || []).length;
+            const consonantBonus = (vowels / clean.length) <= 0.25 ? 8 : 0;
+            const { bonus: deckBonus, oddsLabel } = calculateDeckDrawBonus(tokens);
+            const timesPlayed = (globalWordCounts && globalWordCounts[clean]) || 1;
+            const rarityBonus = timesPlayed === 1 ? 6 : (timesPlayed === 2 ? 2 : 0);
+
+            const isCommonWord = isCommonEnglishWord(clean);
+            const commonPenalty = isCommonWord ? -25 : 0;
+
+            const score = Math.max(1, letterPoints + lengthBonus + consonantBonus + deckBonus + rarityBonus + commonPenalty);
+
+            let tier = 'Common';
+            let badgeClass = 'bg-slate-100 text-slate-600';
+            let pillClass = 'bg-slate-100 text-slate-700 border border-slate-200';
+
+            if (!isCommonWord) {
+                if (score >= 55) {
+                    tier = 'Legendary';
+                    badgeClass = 'bg-purple-600 text-white shadow-sm';
+                    pillClass = 'bg-purple-600 text-white border border-purple-700 shadow-sm';
+                } else if (score >= 45) {
+                    tier = 'Epic';
+                    badgeClass = 'bg-amber-400 text-brand-900 shadow-sm';
+                    pillClass = 'bg-amber-400 text-brand-900 border border-amber-500 shadow-sm';
+                } else if (score >= 35) {
+                    tier = 'Rare';
+                    badgeClass = 'bg-slate-200 text-slate-800 border border-slate-300';
+                    pillClass = 'bg-slate-200 text-slate-800 border border-slate-300 shadow-sm';
+                }
+            }
+
+            const parts = [`${letterPoints} card pts`];
+            if (lengthBonus > 0) parts.push(`+${lengthBonus} len`);
+            if (consonantBonus > 0) parts.push(`+${consonantBonus} consonants`);
+            if (deckBonus > 0) parts.push(`+${deckBonus} deck (${oddsLabel})`);
+            if (rarityBonus > 0) parts.push(`+${rarityBonus} rare`);
+            if (isCommonWord) parts.push('-25 common word');
+
+            return { score, tier, isCommonWord, badgeClass, pillClass, breakdown: parts.join(' • ') };
+        }
+
+        function renderLiveWordPillsHtml(words) {
+            if (!words || !words.length) return '<span class="text-[11px] text-slate-400 italic">No words entered yet</span>';
+            return words.map(w => {
+                const clean = w.toLowerCase().replace(/[^a-z]/g, '');
+                const projected = { ...cachedGlobalWordCounts, [clean]: (cachedGlobalWordCounts[clean] || 0) + 1 };
+                const diff = calculateWordDifficulty(clean, projected);
+                return `<span title="${diff.tier} (${diff.score} pts)" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wide ${diff.pillClass}">${escapeHtml(w)}</span>`;
+            }).join(' ');
+        }
+
+        function getMerriamWebsterUrl(word) {
+            const cleaned = String(word || '').replace(/[^a-zA-Z]/g, '').toLowerCase();
+            return `https://www.merriam-webster.com/dictionary/${encodeURIComponent(cleaned)}`;
+        }
+
+        function renderClickableWordLink(word, extraClasses = '') {
+            const clean = String(word || '').trim();
+            if (!clean) return '';
+            return `<a href="${getMerriamWebsterUrl(clean)}" target="_blank" rel="noopener noreferrer" title="Look up '${escapeHtml(clean.toUpperCase())}' in Merriam-Webster" class="hover:underline hover:text-brand-600 transition-colors ${extraClasses}">${escapeHtml(clean)}</a>`;
+        }
+
+        // === 3. DATE, YEAR FILTER & DATA SYNC ===
+        function formatDateString(rawDateStr) {
+            if (!rawDateStr) return '';
+            const d = new Date(rawDateStr);
+            if (isNaN(d.getTime())) return rawDateStr;
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            const yyyy = d.getFullYear();
+            let h = d.getHours();
+            const min = String(d.getMinutes()).padStart(2, '0');
+            const ap = h >= 12 ? 'PM' : 'AM';
+            h = h % 12 || 12;
+            return `${mm}/${dd}/${yyyy} ${String(h).padStart(2, '0')}:${min} ${ap}`;
+        }
+
+        function extractEntryYear(dateStr) {
+            if (!dateStr) return null;
+            const d = new Date(dateStr);
+            if (!isNaN(d.getTime())) return String(d.getFullYear());
+            const m = String(dateStr).match(/\b(20\d{2})\b/);
+            if (m) return m[1];
+            const shortM = String(dateStr).match(/\/\d{1,2}\/(\d{2})(?:\s|$)/);
+            return shortM ? `20${shortM[1]}` : null;
+        }
+
+        function getNormalizedGameKey(dateStr) {
+            if (!dateStr) return 'unknown';
+            const parsed = new Date(dateStr);
+            return !isNaN(parsed.getTime()) ? String(Math.floor(parsed.getTime() / 60000)) : String(dateStr).trim().toLowerCase();
+        }
+
+        function getFilteredHistory() {
+            if (selectedYearFilter === 'ALL') return gameHistory;
+            return gameHistory.filter(g => extractEntryYear(g.date) === selectedYearFilter);
+        }
+
+        function getAvailableYears() {
+            const years = new Set();
+            gameHistory.forEach(g => {
+                const y = extractEntryYear(g.date);
+                if (y) years.add(y);
+            });
+            return Array.from(years).sort((a, b) => Number(b) - Number(a));
+        }
+
+        function setYearFilter(year) {
+            selectedYearFilter = year;
+            renderYearFilterBars();
+            renderDashboard();
+            renderWordAnalytics();
+            lucide.createIcons();
+        }
+
+        function renderYearFilterBars() {
+            const years = getAvailableYears();
+            if (selectedYearFilter !== 'ALL' && !years.includes(selectedYearFilter)) {
+                selectedYearFilter = 'ALL';
+            }
+            const options = [{ key: 'ALL', label: 'All Years' }, ...years.map(y => ({ key: y, label: y }))];
+            const labelText = selectedYearFilter === 'ALL' ? 'All Years' : `${selectedYearFilter} Season`;
+
+            document.querySelectorAll('.js-year-filter-pills').forEach(container => {
+                container.innerHTML = options.map(opt => {
+                    const active = opt.key === selectedYearFilter;
+                    const cls = active
+                        ? 'bg-brand-600 text-white shadow-sm'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200';
+                    return `<button onclick="setYearFilter('${opt.key}')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition-colors ${cls}">${opt.label}</button>`;
+                }).join('');
+            });
+
+            document.querySelectorAll('.js-season-badge').forEach(el => {
+                el.innerText = labelText;
+            });
+        }
+
+        function rebuildGlobalWordCountsCache() {
+            const counts = {};
+            gameHistory.forEach(g => {
+                if (!g.words || typeof g.words !== 'string') return;
+                g.words.split(',').forEach(raw => {
+                    const clean = raw.trim().toLowerCase().replace(/[^a-z]/g, '');
+                    if (clean) counts[clean] = (counts[clean] || 0) + 1;
+                });
+            });
+            cachedGlobalWordCounts = counts;
+        }
+
+        function normalizeSheetRow(item) {
+            const normalizedScores = Array.isArray(item.scores)
+                ? item.scores.map(v => (v === '' || v === null || v === undefined) ? 0 : (Number(v) || 0))
+                : [0, 0, 0, 0, 0, 0, 0, 0];
+            return {
+                ...item,
+                player: String(item.player || '').trim(),
+                date: formatDateString(item.date),
+                scores: normalizedScores,
+                longestCount: Number(item.longestCount) || 0,
+                total: Number(item.total) || 0,
+                words: typeof item.words === 'string' ? item.words : ''
+            };
+        }
+
+        async function refreshDataFromSheet() {
+            const syncIcon = document.getElementById('sync-icon');
+            if (syncIcon) syncIcon.classList.add('animate-spin');
+
+            try {
+                const response = await fetch(GOOGLE_SCRIPT_URL, { cache: 'no-store' });
+                const data = await response.json();
+                const rawRows = Array.isArray(data)
+                    ? data
+                    : (Array.isArray(data?.scoreboard) ? data.scoreboard : []);
+
+                if (rawRows.length > 0) {
+                    gameHistory = rawRows.reverse().map(normalizeSheetRow);
+                    safeSetItem('quiddler_history_db', JSON.stringify(gameHistory));
+                } else {
+                    const cached = safeGetItem('quiddler_history_db');
+                    if (cached) gameHistory = JSON.parse(cached).map(normalizeSheetRow);
+                }
+            } catch (err) {
+                const cached = safeGetItem('quiddler_history_db');
+                if (cached) {
+                    try { gameHistory = JSON.parse(cached).map(normalizeSheetRow); } catch (e) {}
+                }
+            } finally {
+                if (syncIcon) syncIcon.classList.remove('animate-spin');
+                rebuildGlobalWordCountsCache();
+                renderYearFilterBars();
+                renderSetupQuickAddPlayers(false);
+                if (stepGame.phase === 'round') renderRoundStep();
+                renderDashboard();
+                renderWordAnalytics();
+                renderHistoryTable();
+                lucide.createIcons();
+            }
+        }
+
+        // === 4. UI HELPERS & MODALS ===
+        function showToast(message, type = 'warning') {
+            const banner = document.getElementById('toast-banner');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+            if (!banner || !msgEl) return;
+
+            banner.className = 'fixed bottom-20 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] sm:w-auto px-4 py-3 rounded-xl shadow-xl text-xs font-bold flex items-center space-x-2.5 toast-enter print:hidden';
+            if (type === 'error') {
+                banner.classList.add('bg-rose-600', 'text-white');
+                if (iconEl) iconEl.setAttribute('data-lucide', 'alert-triangle');
+            } else if (type === 'success') {
+                banner.classList.add('bg-emerald-600', 'text-white');
+                if (iconEl) iconEl.setAttribute('data-lucide', 'check-circle-2');
+            } else {
+                banner.classList.add('bg-slate-900', 'text-amber-300', 'border', 'border-amber-400/30');
+                if (iconEl) iconEl.setAttribute('data-lucide', 'info');
+            }
+
+            msgEl.innerText = message;
+            lucide.createIcons({ root: banner });
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => banner.classList.add('hidden'), 3200);
+        }
+
+        function lookupMerriamWebsterHeader() {
+            const inputEl = document.getElementById('mw-header-lookup');
+            if (!inputEl) return;
+            const cleanedWord = inputEl.value.replace(/\s+/g, '').toLowerCase().trim();
+            if (!cleanedWord) { inputEl.focus(); return; }
+            inputEl.value = '';
+            inputEl.blur();
+            window.open(`https://www.merriam-webster.com/dictionary/${encodeURIComponent(cleanedWord)}`, '_blank', 'noopener,noreferrer');
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-brand-700', 'text-white');
+                btn.classList.add('text-brand-100');
+            });
+            const activeNav = document.getElementById(`nav-${tabId}`);
+            if (activeNav) {
+                activeNav.classList.add('bg-brand-700', 'text-white');
+                activeNav.classList.remove('text-brand-100');
+            }
+
+            document.querySelectorAll('.mnav-btn').forEach(btn => {
+                btn.classList.remove('text-amber-400');
+                btn.classList.add('text-brand-100');
+            });
+            const activeMNav = document.getElementById(`mnav-${tabId}`);
+            if (activeMNav) {
+                activeMNav.classList.add('text-amber-400');
+                activeMNav.classList.remove('text-brand-100');
+            }
+            lucide.createIcons();
+        }
+
+        function toggleDifficultyModal(show) {
+            const modal = document.getElementById('difficulty-guide-modal');
+            if (!modal) return;
+            if (show) {
+                modal.classList.remove('hidden');
+                updateWordDifficultyTester();
+                lucide.createIcons({ root: modal });
+                const inp = document.getElementById('word-tester-input');
+                if (inp) setTimeout(() => inp.focus(), 50);
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function updateWordDifficultyTester() {
+            const inputEl = document.getElementById('word-tester-input');
+            const outEl = document.getElementById('word-tester-output');
+            if (!inputEl || !outEl) return;
+
+            const clean = inputEl.value.toLowerCase().replace(/[^a-z]/g, '');
+            if (!clean) {
+                outEl.className = 'text-[11px] text-slate-500 italic';
+                outEl.innerHTML = 'Type a word above to see its exact card points, 118-card draw odds, difficulty score, and tier.';
+                return;
+            }
+
+            const existingCount = cachedGlobalWordCounts[clean] || 0;
+            const projected = { ...cachedGlobalWordCounts, [clean]: existingCount > 0 ? existingCount : 1 };
+            const diff = calculateWordDifficulty(clean, projected);
+            const tokens = tokenizeCards(clean).map(t => t.toUpperCase()).join(' + ');
+            const historyNote = existingCount > 0
+                ? `Played ${existingCount}x in your group history`
+                : 'Never played yet (assumes +6 first-time rarity)';
+
+            outEl.className = 'bg-white rounded-xl p-3 border border-brand-200/80 space-y-1.5 not-italic';
+            outEl.innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center space-x-2">
+                        <span class="font-extrabold text-sm text-slate-900 uppercase tracking-wide">${escapeHtml(clean)}</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${diff.badgeClass}">${diff.tier}</span>
+                    </div>
+                    <span class="font-extrabold text-xs px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800">${diff.score} pts</span>
+                </div>
+                <div class="text-[11px] text-slate-600"><strong>Cards:</strong> ${tokens} (${clean.length} letters)</div>
+                <div class="text-[11px] text-slate-600"><strong>Math:</strong> ${escapeHtml(diff.breakdown)}</div>
+                <div class="text-[10px] text-slate-400">${historyNote}</div>
+            `;
+        }
+
+        function openPlayerSpotlight(playerName) {
+            const modal = document.getElementById('player-spotlight-modal');
+            const body = document.getElementById('spotlight-body');
+            if (!modal || !body) return;
+
+            const rows = getFilteredHistory().filter(g => g.player === playerName);
+            const seasonLabel = selectedYearFilter === 'ALL' ? 'All Years' : `${selectedYearFilter} Season`;
+
+            document.getElementById('spotlight-avatar').innerText = (playerName[0] || 'P').toUpperCase();
+            document.getElementById('spotlight-player-name').innerText = playerName;
+            document.getElementById('spotlight-season-label').innerText = `${seasonLabel} • Player Spotlight`;
+
+            if (!rows.length) {
+                body.innerHTML = `<div class="text-slate-400 italic py-6 text-center">No games found for ${escapeHtml(playerName)} in ${seasonLabel}.</div>`;
+                modal.classList.remove('hidden');
+                return;
+            }
+
+            const gamesByKey = {};
+            getFilteredHistory().forEach(g => {
+                const k = getNormalizedGameKey(g.date);
+                if (!gamesByKey[k]) gamesByKey[k] = [];
+                gamesByKey[k].push(g);
+            });
+
+            let wins = 0;
+            Object.values(gamesByKey).forEach(group => {
+                const maxSc = Math.max(...group.map(r => r.total || 0));
+                if (maxSc > 0 && group.some(r => r.player === playerName && (r.total || 0) === maxSc)) {
+                    wins += 1;
+                }
+            });
+
+            const gamesPlayed = rows.length;
+            const winPct = Math.round((wins / gamesPlayed) * 100);
+            const avgScore = Math.round(rows.reduce((s, r) => s + (r.total || 0), 0) / gamesPlayed);
+            const highScore = Math.max(...rows.map(r => r.total || 0));
+            const totalLW = rows.reduce((s, r) => s + (r.longestCount || 0), 0);
+
+            const roundAvgs = CARD_ROUNDS.map((rnd, idx) => {
+                let sum = 0, cnt = 0;
+                rows.forEach(r => {
+                    if (r.scores && r.scores[idx] !== undefined) {
+                        sum += (Number(r.scores[idx]) || 0);
+                        cnt += 1;
+                    }
+                });
+                return { label: `${rnd.cards}C`, avg: cnt ? (sum / cnt).toFixed(1) : '0.0', num: cnt ? sum / cnt : 0 };
+            });
+            const maxRoundAvg = Math.max(1, ...roundAvgs.map(r => r.num));
+
+            const wordSet = new Set();
+            rows.forEach(r => {
+                if (!r.words || typeof r.words !== 'string') return;
+                r.words.split(',').map(w => w.trim().toLowerCase()).filter(Boolean).forEach(w => wordSet.add(w));
+            });
+            const topWords = Array.from(wordSet)
+                .map(w => ({ word: w, diff: calculateWordDifficulty(w, cachedGlobalWordCounts) }))
+                .sort((a, b) => b.diff.score - a.diff.score || b.word.length - a.word.length)
+                .slice(0, 6);
+
+            body.innerHTML = `
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-center">
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Games / Wins</div>
+                        <div class="text-base font-extrabold text-slate-900 mt-0.5">${gamesPlayed} / <span class="text-emerald-600">${wins}</span></div>
+                        <div class="text-[10px] text-slate-400">${winPct}% win rate</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-center">
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Avg Score</div>
+                        <div class="text-base font-extrabold text-brand-700 mt-0.5">${avgScore} pts</div>
+                        <div class="text-[10px] text-slate-400">per game</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-center">
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Personal High</div>
+                        <div class="text-base font-extrabold text-amber-600 mt-0.5">${highScore} pts</div>
+                        <div class="text-[10px] text-slate-400">best match</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-center">
+                        <div class="text-[10px] font-bold uppercase text-slate-400">LW Bonuses</div>
+                        <div class="text-base font-extrabold text-purple-700 mt-0.5">${totalLW}</div>
+                        <div class="text-[10px] text-slate-400">${(totalLW / gamesPlayed).toFixed(1)} / game</div>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Round-by-Round Average Curve (3C → 10C)</div>
+                    <div class="grid grid-cols-4 sm:grid-cols-8 gap-2">
+                        ${roundAvgs.map(r => {
+                            const pct = Math.round((r.num / maxRoundAvg) * 100);
+                            return `
+                                <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/80 text-center space-y-1">
+                                    <div class="text-[10px] font-bold text-slate-400">${r.label}</div>
+                                    <div class="text-xs font-extrabold text-brand-700">${r.avg}</div>
+                                    <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                        <div class="h-full bg-brand-600 rounded-full" style="width:${pct}%"></div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Top Highest-Difficulty Words Played</div>
+                    ${topWords.length ? `
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            ${topWords.map(item => `
+                                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 gap-2">
+                                    <div class="flex items-center space-x-2 min-w-0">
+                                        <span class="font-extrabold text-xs text-slate-800 uppercase truncate">${renderClickableWordLink(item.word)}</span>
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${item.diff.badgeClass} shrink-0">${item.diff.tier}</span>
+                                    </div>
+                                    <span class="text-[11px] font-extrabold text-purple-800 shrink-0">${item.diff.score} pts</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : '<div class="text-slate-400 italic">No words recorded yet.</div>'}
+                </div>
+            `;
+
+            modal.classList.remove('hidden');
+            lucide.createIcons({ root: modal });
+        }
+
+        function closePlayerSpotlight() {
+            const modal = document.getElementById('player-spotlight-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                toggleDifficultyModal(false);
+                closePlayerSpotlight();
+            }
+        });
+
+        window.onload = async function() {
+            const raw = safeGetItem(STEP_STORAGE_KEY);
+            if (raw) {
+                try {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.players)) stepGame = parsed;
+                } catch (e) {}
+            }
+            renderWizard(false);
+            await refreshDataFromSheet();
+        };
+
+        // === 5. STEP-BY-STEP GAME WIZARD ===
+        function saveStepGameToStorage() { safeSetItem(STEP_STORAGE_KEY, JSON.stringify(stepGame)); }
+
+        function getPlayerStepTotal(player) {
+            return CARD_ROUNDS.reduce((sum, _, idx) => sum + ((stepGame.roundData[idx] && stepGame.roundData[idx][player]?.score) || 0), 0);
+        }
+
+        function evaluateStepRoundLongestWord(rIdx) {
+            if (!stepGame.roundData[rIdx]) stepGame.roundData[rIdx] = {};
+            const players = stepGame.players;
+            if (!players.length) return;
+
+            const allEntered = players.every(p => (stepGame.roundData[rIdx][p]?.letters || '').trim().length > 0);
+            let winner = null;
+            if (allEntered) {
+                let maxLen = 0, maxCount = 0;
+                players.forEach(p => {
+                    const len = getMaxWordLetterCount(stepGame.roundData[rIdx][p].letters);
+                    if (len > maxLen) { maxLen = len; winner = p; maxCount = 1; }
+                    else if (len === maxLen && len > 0) maxCount++;
+                });
+                if (maxLen === 0 || maxCount !== 1) winner = null;
+            }
+
+            players.forEach((p, pIdx) => {
+                if (!stepGame.roundData[rIdx][p]) {
+                    stepGame.roundData[rIdx][p] = { letters: '', score: 0, longest: false, wentDownFirst: false };
+                }
+                const pData = stepGame.roundData[rIdx][p];
+                pData.longest = (winner === p);
+                pData.score = Math.max(0, calculateLettersScore(pData.letters || '') + (pData.longest ? 10 : 0));
+
+                const cardEl = document.getElementById(`round-player-card-${pIdx}`);
+                if (cardEl) {
+                    const scoreInput = cardEl.querySelector('.js-score-input');
+                    const lwCheckbox = cardEl.querySelector('.js-lw-checkbox');
+                    const outCheckbox = cardEl.querySelector('.js-out-checkbox');
+                    const warnBadge = cardEl.querySelector('.js-out-unplayed-warning');
+                    const totalBadge = cardEl.querySelector('.js-running-total');
+                    if (scoreInput) scoreInput.value = pData.score;
+                    if (lwCheckbox) lwCheckbox.checked = pData.longest;
+                    if (outCheckbox) outCheckbox.checked = Boolean(pData.wentDownFirst);
+                    if (warnBadge) {
+                        warnBadge.classList.toggle('hidden', !(pData.wentDownFirst && hasUnplayedCards(pData.letters || '')));
+                    }
+                    if (totalBadge) totalBadge.innerText = `${getPlayerStepTotal(p)} pts`;
+                }
+            });
+        }
+
+        function renderWizard(refreshIcons = true) {
+            ['setup', 'round', 'summary'].forEach(p => document.getElementById(`wizard-step-${p}`).classList.add('hidden'));
+            document.getElementById(`wizard-step-${stepGame.phase}`).classList.remove('hidden');
+            if (stepGame.phase === 'setup') renderSetupStep();
+            else if (stepGame.phase === 'round') renderRoundStep();
+            else if (stepGame.phase === 'summary') renderSummaryStep();
+            if (refreshIcons) lucide.createIcons();
+        }
+
+        function renderSetupStep() {
+            document.getElementById('setup-player-count').innerText = stepGame.players.length;
+            const listEl = document.getElementById('setup-player-list');
+            if (!stepGame.players.length) {
+                listEl.innerHTML = `<div class="text-center py-6 text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">No players added yet. Add at least 1 player above to begin.</div>`;
+            } else {
+                listEl.innerHTML = stepGame.players.map((p, idx) => `
+                    <div class="flex items-center justify-between p-3 bg-slate-50 border border-slate-200/90 rounded-xl">
+                        <div class="flex items-center space-x-3">
+                            <span class="w-7 h-7 rounded-lg bg-brand-600 text-white font-extrabold text-xs flex items-center justify-center shadow-sm">${idx + 1}</span>
+                            <div>
+                                <div class="font-bold text-sm text-slate-800">${escapeHtml(p)}</div>
+                                ${idx === 0 ? '<div class="text-[10px] font-bold uppercase text-amber-600">Deals Round 1</div>' : ''}
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-1">
+                            <button onclick="moveSetupPlayer(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="Move Up" class="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:pointer-events-none"><i data-lucide="chevron-up" class="w-4 h-4"></i></button>
+                            <button onclick="moveSetupPlayer(${idx}, 1)" ${idx === stepGame.players.length - 1 ? 'disabled' : ''} title="Move Down" class="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:pointer-events-none"><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
+                            <button onclick="removeSetupPlayer(${idx})" title="Remove Player" class="p-1.5 rounded-lg border border-rose-100 bg-rose-50 text-rose-600 hover:bg-rose-100 ml-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            renderSetupQuickAddPlayers(false);
+        }
+
+        function renderSetupQuickAddPlayers(refreshIcons = true) {
+            const section = document.getElementById('quick-add-players-section');
+            const container = document.getElementById('quick-add-chips');
+            if (!section || !container) return;
+
+            const known = new Set(['Megan S', 'Brian S', 'Sam S', 'Milo S']);
+            gameHistory.forEach(g => { if (g.player) known.add(g.player); });
+            const available = Array.from(known).filter(n => !stepGame.players.includes(n));
+
+            if (!available.length) { section.classList.add('hidden'); return; }
+            section.classList.remove('hidden');
+            container.innerHTML = '';
+            available.forEach(name => {
+                const btn = document.createElement('button');
+                btn.className = 'inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 hover:bg-brand-100 text-slate-700 hover:text-brand-800 border border-slate-200 transition-colors';
+                btn.innerHTML = `<i data-lucide="plus" class="w-3 h-3"></i><span>${escapeHtml(name)}</span>`;
+                btn.onclick = () => { stepGame.players.push(name); saveStepGameToStorage(); renderWizard(); };
+                container.appendChild(btn);
+            });
+            if (refreshIcons) lucide.createIcons({ root: container });
+        }
+
+        function setupAddPlayer() {
+            const input = document.getElementById('setup-player-input');
+            const name = input.value.trim();
+            if (!name) return;
+            if (stepGame.players.includes(name)) { showToast(`"${name}" is already in the turn order.`, 'warning'); return; }
+            stepGame.players.push(name);
+            input.value = '';
+            saveStepGameToStorage();
+            renderWizard();
+        }
+
+        function removeSetupPlayer(idx) { stepGame.players.splice(idx, 1); saveStepGameToStorage(); renderWizard(); }
+        function moveSetupPlayer(idx, dir) {
+            const t = idx + dir;
+            if (t < 0 || t >= stepGame.players.length) return;
+            [stepGame.players[idx], stepGame.players[t]] = [stepGame.players[t], stepGame.players[idx]];
+            saveStepGameToStorage();
+            renderWizard();
+        }
+
+        function startStepGame() {
+            if (!stepGame.players.length) { showToast('Please add at least 1 player before starting.', 'error'); return; }
+            stepGame.phase = 'round';
+            stepGame.currentRound = 0;
+            saveStepGameToStorage();
+            renderWizard();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function abortToSetup() { stepGame.phase = 'setup'; saveStepGameToStorage(); renderWizard(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+        function resetStepGame(askConfirm) {
+            if (askConfirm && !confirm('Reset current game progress and start over?')) return;
+            stepGame.phase = 'setup';
+            stepGame.currentRound = 0;
+            stepGame.roundData = CARD_ROUNDS.map(() => ({}));
+            stepGame.completedSummary = null;
+            saveStepGameToStorage();
+            renderWizard();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderRoundStep() {
+            const rIdx = stepGame.currentRound;
+            const roundObj = CARD_ROUNDS[rIdx];
+            document.getElementById('round-step-badge').innerText = `Round ${rIdx + 1} of 8`;
+            document.getElementById('round-dealer-badge').innerText = `Dealer: ${stepGame.players[rIdx % stepGame.players.length] || '-'}`;
+            document.getElementById('round-step-title').innerText = `${roundObj.cards} Cards Round`;
+
+            document.getElementById('round-progress-bars').innerHTML = CARD_ROUNDS.map((r, idx) => {
+                const color = idx < rIdx ? 'bg-emerald-500' : (idx === rIdx ? 'bg-brand-600' : 'bg-slate-200');
+                return `<button onclick="jumpToRound(${idx})" title="${r.label}" class="h-2 rounded-full ${color} transition-all"></button>`;
+            }).join('');
+
+            document.getElementById('round-players-cards').innerHTML = stepGame.players.map((p, pIdx) => {
+                const pData = (stepGame.roundData[rIdx] && stepGame.roundData[rIdx][p]) || { letters: '', score: 0, longest: false, wentDownFirst: false };
+                const cardsUsed = countCardsInString(pData.letters || '');
+                const parsedWords = extractPlayedWords(pData.letters || '');
+                const showOutWarning = Boolean(pData.wentDownFirst && hasUnplayedCards(pData.letters || ''));
+                return `
+                    <div id="round-player-card-${pIdx}" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/90 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-2.5">
+                                <span class="w-7 h-7 rounded-full bg-brand-100 text-brand-800 font-extrabold text-xs flex items-center justify-center">${pIdx + 1}</span>
+                                <h3 class="font-extrabold text-base text-slate-900 leading-tight">${escapeHtml(p)}</h3>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Game Total</div>
+                                <div class="text-sm font-extrabold text-brand-700 js-running-total">${getPlayerStepTotal(p)} pts</div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-1.5 min-h-[24px] mb-1.5 js-words-preview">${renderLiveWordPillsHtml(parsedWords)}</div>
+                            <div class="flex justify-between items-center mb-1">
+                                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Cards Played</label>
+                                <span class="text-[11px] font-semibold text-slate-400 js-card-counter">${cardsUsed} / ${roundObj.cards} cards</span>
+                            </div>
+                            <input type="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false"
+                                placeholder="e.g. c a t & d o g -e" value="${escapeHtml(pData.letters || '')}"
+                                oninput="onStepLettersInput(${rIdx}, ${pIdx}, this)"
+                                class="w-full text-base sm:text-sm px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between pt-1 gap-2">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-xs font-bold text-slate-500 uppercase">Round Pts:</span>
+                                <input type="number" min="0" value="${pData.score ?? 0}" oninput="onStepDirectScoreInput(${rIdx}, ${pIdx}, this)"
+                                    class="js-score-input w-20 text-base sm:text-sm font-extrabold px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-center focus:bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="js-out-unplayed-warning ${showOutWarning ? '' : 'hidden'} inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                                    <i data-lucide="alert-triangle" class="w-3 h-3 shrink-0"></i>
+                                    <span>Has unplayed cards?</span>
+                                </span>
+                                <label class="cursor-pointer inline-flex items-center select-none" title="Went Down First (1st Out)">
+                                    <input type="checkbox" ${pData.wentDownFirst ? 'checked' : ''} onchange="onStepToggleFirstOut(${rIdx}, ${pIdx})" class="sr-only peer js-out-checkbox">
+                                    <span class="px-3 py-2 text-xs font-extrabold rounded-xl border border-slate-300 text-slate-500 bg-slate-50 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition-all shadow-sm flex items-center space-x-1">
+                                        <i data-lucide="flag" class="w-3.5 h-3.5"></i><span>1st Out</span>
+                                    </span>
+                                </label>
+                                <label class="cursor-pointer inline-flex items-center select-none" title="Longest Word Bonus (+10)">
+                                    <input type="checkbox" ${pData.longest ? 'checked' : ''} onchange="onStepToggleBonus(${rIdx}, ${pIdx})" class="sr-only peer js-lw-checkbox">
+                                    <span class="px-3 py-2 text-xs font-extrabold rounded-xl border border-slate-300 text-slate-500 bg-slate-50 peer-checked:bg-amber-400 peer-checked:text-brand-900 peer-checked:border-amber-400 transition-all shadow-sm flex items-center space-x-1">
+                                        <i data-lucide="award" class="w-3.5 h-3.5"></i><span>LW +10</span>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('btn-prev-round').querySelector('span').innerText = rIdx === 0 ? 'Players' : 'Prev Round';
+            const nextBtn = document.getElementById('btn-next-round');
+            const nextLabel = document.getElementById('btn-next-round-label');
+            const nextIcon = document.getElementById('btn-next-round-icon');
+            const isLast = rIdx === CARD_ROUNDS.length - 1;
+            nextLabel.innerText = isLast ? 'Finish Game' : 'Next Round';
+            nextBtn.classList.toggle('bg-emerald-600', isLast);
+            nextBtn.classList.toggle('hover:bg-emerald-700', isLast);
+            nextBtn.classList.toggle('bg-brand-600', !isLast);
+            nextBtn.classList.toggle('hover:bg-brand-700', !isLast);
+            nextIcon.setAttribute('data-lucide', isLast ? 'check-circle-2' : 'arrow-right');
+
+            updateRoundCompletionStatus();
+            renderMiniStandings();
+        }
+
+        function updateRoundCompletionStatus() {
+            const rIdx = stepGame.currentRound;
+            const entered = stepGame.players.filter(p => {
+                const e = stepGame.roundData[rIdx]?.[p];
+                return e && ((e.letters || '').trim().length > 0 || e.score > 0);
+            }).length;
+            const statusEl = document.getElementById('footer-round-status');
+            if (statusEl) statusEl.innerText = `${entered} of ${stepGame.players.length} players entered`;
+        }
+
+        function onStepLettersInput(rIdx, pIdx, inputEl) {
+            const player = stepGame.players[pIdx];
+            if (!stepGame.roundData[rIdx]) stepGame.roundData[rIdx] = {};
+            if (!stepGame.roundData[rIdx][player]) {
+                stepGame.roundData[rIdx][player] = { letters: '', score: 0, longest: false, wentDownFirst: false };
+            }
+
+            const pData = stepGame.roundData[rIdx][player];
+            const maxCards = CARD_ROUNDS[rIdx].cards;
+            const usedCards = countCardsInString(inputEl.value);
+            if (usedCards > maxCards) {
+                showToast(`Round ${rIdx + 1} allows a maximum of ${maxCards} cards (entered ${usedCards}).`, 'error');
+                inputEl.value = pData.letters || '';
+                return;
+            }
+
+            pData.letters = inputEl.value;
+            const cardEl = document.getElementById(`round-player-card-${pIdx}`);
+            if (cardEl) {
+                const counterEl = cardEl.querySelector('.js-card-counter');
+                const previewEl = cardEl.querySelector('.js-words-preview');
+                const warnBadge = cardEl.querySelector('.js-out-unplayed-warning');
+                if (counterEl) counterEl.innerText = `${usedCards} / ${maxCards} cards`;
+                if (previewEl) previewEl.innerHTML = renderLiveWordPillsHtml(extractPlayedWords(pData.letters));
+                if (warnBadge) {
+                    warnBadge.classList.toggle('hidden', !(pData.wentDownFirst && hasUnplayedCards(pData.letters)));
+                }
+            }
+
+            evaluateStepRoundLongestWord(rIdx);
+            updateRoundCompletionStatus();
+            renderMiniStandings();
+            saveStepGameToStorage();
+        }
+
+        function onStepDirectScoreInput(rIdx, pIdx, inputEl) {
+            const player = stepGame.players[pIdx];
+            if (!stepGame.roundData[rIdx]) stepGame.roundData[rIdx] = {};
+            if (!stepGame.roundData[rIdx][player]) {
+                stepGame.roundData[rIdx][player] = { letters: '', score: 0, longest: false, wentDownFirst: false };
+            }
+            const val = Math.max(0, parseInt(inputEl.value) || 0);
+            inputEl.value = val;
+            stepGame.roundData[rIdx][player].score = val;
+
+            const badge = document.getElementById(`round-player-card-${pIdx}`)?.querySelector('.js-running-total');
+            if (badge) badge.innerText = `${getPlayerStepTotal(player)} pts`;
+            updateRoundCompletionStatus();
+            renderMiniStandings();
+            saveStepGameToStorage();
+        }
+
+        function onStepToggleFirstOut(rIdx, pIdx) {
+            const targetPlayer = stepGame.players[pIdx];
+            if (!stepGame.roundData[rIdx]) stepGame.roundData[rIdx] = {};
+            if (!stepGame.roundData[rIdx][targetPlayer]) {
+                stepGame.roundData[rIdx][targetPlayer] = { letters: '', score: 0, longest: false, wentDownFirst: false };
+            }
+
+            const newState = !stepGame.roundData[rIdx][targetPlayer].wentDownFirst;
+
+            stepGame.players.forEach(p => {
+                if (!stepGame.roundData[rIdx][p]) {
+                    stepGame.roundData[rIdx][p] = { letters: '', score: 0, longest: false, wentDownFirst: false };
+                }
+                stepGame.roundData[rIdx][p].wentDownFirst = (p === targetPlayer) ? newState : false;
+            });
+
+            saveStepGameToStorage();
+            renderRoundStep();
+            lucide.createIcons();
+        }
+
+        function onStepToggleBonus(rIdx, pIdx) {
+            const player = stepGame.players[pIdx];
+            if (!stepGame.roundData[rIdx]) stepGame.roundData[rIdx] = {};
+            if (!stepGame.roundData[rIdx][player]) {
+                stepGame.roundData[rIdx][player] = { letters: '', score: 0, longest: false, wentDownFirst: false };
+            }
+            const pData = stepGame.roundData[rIdx][player];
+            pData.longest = !pData.longest;
+            pData.score = Math.max(0, calculateLettersScore(pData.letters || '') + (pData.longest ? 10 : 0));
+            saveStepGameToStorage();
+            renderRoundStep();
+            lucide.createIcons();
+        }
+
+        function toggleMiniStandings() {
+            document.getElementById('mini-standings-drawer').classList.toggle('hidden');
+            renderMiniStandings();
+        }
+
+        function renderMiniStandings() {
+            const list = document.getElementById('mini-standings-list');
+            if (!list) return;
+            const rankings = stepGame.players.map(name => ({ name, total: getPlayerStepTotal(name) })).sort((a, b) => b.total - a.total);
+            list.innerHTML = rankings.map((item, idx) => `
+                <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 border border-slate-100 text-xs">
+                    <div class="flex items-center space-x-2">
+                        <span class="font-extrabold text-slate-400">#${idx + 1}</span>
+                        <span class="font-bold text-slate-800">${escapeHtml(item.name)}</span>
+                    </div>
+                    <span class="font-extrabold text-brand-700">${item.total} pts</span>
+                </div>
+            `).join('');
+        }
+
+        function jumpToRound(rIdx) { stepGame.currentRound = rIdx; saveStepGameToStorage(); renderWizard(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        function prevWizardStep() {
+            if (stepGame.currentRound === 0) stepGame.phase = 'setup';
+            else stepGame.currentRound -= 1;
+            saveStepGameToStorage();
+            renderWizard();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function nextWizardStep() {
+            if (isSavingGame) return;
+            const rIdx = stepGame.currentRound;
+            const missing = stepGame.players.filter(p => {
+                const e = stepGame.roundData[rIdx]?.[p];
+                return !e || (!(e.letters || '').trim() && !e.score);
+            });
+            if (missing.length && !confirm(`${missing.join(', ')} ha${missing.length === 1 ? 's' : 've'} 0 points / no cards entered for Round ${rIdx + 1}. Continue anyway?`)) return;
+
+            if (rIdx < CARD_ROUNDS.length - 1) {
+                stepGame.currentRound += 1;
+                saveStepGameToStorage();
+                renderWizard();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                await finishStepGame();
+            }
+        }
+
+        async function finishStepGame() {
+            if (isSavingGame) return;
+            isSavingGame = true;
+            const btn = document.getElementById('btn-next-round');
+            const label = document.getElementById('btn-next-round-label');
+            if (btn) btn.disabled = true;
+            if (label) label.innerText = 'Saving...';
+
+            try {
+                const nowStr = formatDateString(new Date());
+                const rowsPayload = [];
+                const roundRowsPayload = [];
+                const summaryPlayers = [];
+
+                stepGame.players.forEach(p => {
+                    const scores = [], wordsList = [];
+                    let longestCount = 0, firstOutCount = 0, total = 0;
+
+                    CARD_ROUNDS.forEach((rndObj, idx) => {
+                        const pData = stepGame.roundData[idx]?.[p] || { letters: '', score: 0, longest: false, wentDownFirst: false };
+                        const sc = Math.max(0, pData.score || 0);
+                        const roundWords = pData.letters ? extractPlayedWords(pData.letters) : [];
+                        const unplayedStr = pData.letters ? extractUnplayedCards(pData.letters) : '';
+
+                        scores.push(sc);
+                        total += sc;
+                        if (pData.longest) longestCount++;
+                        if (pData.wentDownFirst) firstOutCount++;
+                        if (roundWords.length) wordsList.push(...roundWords);
+
+roundRowsPayload.push({
+    date: nowStr,
+    player: p,
+    round: rndObj.cards,
+    rawCards: (pData.letters || '').trim(),
+    wordsFormed: roundWords.join(', '),
+    unplayedCards: unplayedStr,
+    roundScore: sc,
+    wonLW: Boolean(pData.longest),
+    wentDownFirst: Boolean(pData.wentDownFirst)
+});
+                    });
+
+                    const wordsStr = wordsList.join(', ');
+                    rowsPayload.push({
+                        name: p, date: nowStr,
+                        c3: scores[0], c4: scores[1], c5: scores[2], c6: scores[3],
+                        c7: scores[4], c8: scores[5], c9: scores[6], c10: scores[7],
+                        longestWords: longestCount, totalScore: total, wordsPlayed: wordsStr
+                    });
+                    gameHistory.unshift({ player: p, date: nowStr, scores, longestCount, total, words: wordsStr });
+                    summaryPlayers.push({ player: p, scores, longestCount, firstOutCount, total, wordsList });
+                });
+
+                safeSetItem('quiddler_history_db', JSON.stringify(gameHistory));
+                rebuildGlobalWordCountsCache();
+
+                if (GOOGLE_SCRIPT_URL) {
+                    try {
+                        await fetch(GOOGLE_SCRIPT_URL, {
+                            method: 'POST', mode: 'no-cors',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ rows: rowsPayload, roundRows: roundRowsPayload })
+                        });
+                    } catch (err) {}
+                }
+
+                stepGame.completedSummary = { date: nowStr, players: summaryPlayers };
+                stepGame.phase = 'summary';
+                saveStepGameToStorage();
+                renderWizard();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                showToast('Game saved & synced to Google Sheet!', 'success');
+                refreshDataFromSheet();
+            } finally {
+                isSavingGame = false;
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function renderSummaryStep() {
+            const summary = stepGame.completedSummary;
+            if (!summary?.players?.length) return;
+            const ranked = [...summary.players].sort((a, b) => b.total - a.total);
+            const topScore = ranked[0].total;
+            const winners = ranked.filter(p => p.total === topScore);
+
+            document.getElementById('summary-winner-title').innerText = winners.length > 1
+                ? `Tie: ${winners.map(w => w.player).join(' & ')}!`
+                : `${winners[0].player} Wins!`;
+            document.getElementById('summary-winner-subtitle').innerText = `Winning Score: ${topScore} pts • ${summary.date}`;
+
+            document.getElementById('summary-podium-list').innerHTML = ranked.map((p, idx) => {
+                const badge = idx === 0 ? 'bg-amber-400 text-brand-900 font-extrabold' : (idx === 1 ? 'bg-slate-300 text-slate-800 font-bold' : 'bg-slate-100 text-slate-600');
+                const border = idx === 0 ? 'border-amber-300 bg-amber-50/60' : 'border-slate-100 bg-slate-50/70';
+                const outCount = p.firstOutCount || 0;
+                return `
+                    <div class="flex items-center justify-between p-3.5 rounded-xl border ${border}">
+                        <div class="flex items-center space-x-3">
+                            <span class="w-8 h-8 rounded-full ${badge} flex items-center justify-center text-sm font-extrabold">#${idx + 1}</span>
+                            <div>
+                                <div class="font-extrabold text-base text-slate-900">${escapeHtml(p.player)}</div>
+                                <div class="text-xs text-slate-500">${p.longestCount} LW Bonus${p.longestCount === 1 ? '' : 'es'} • ${outCount}x 1st Out • ${p.wordsList.length} words</div>
+                            </div>
+                        </div>
+                        <div class="text-xl font-extrabold text-brand-700">${p.total} <span class="text-xs font-normal text-slate-500">pts</span></div>
+                    </div>
+                `;
+            }).join('');
+
+            let longestW = { word: '', length: 0, player: '' };
+            let hardestW = { word: '', score: 0, tier: 'Common', player: '' };
+            let highRnd = { score: 0, roundLabel: '', player: '' };
+            let mostW = { count: 0, player: '' };
+            let clutch = { pts: -1, player: '' };
+            let speedster = { count: 0, player: '' };
+
+            summary.players.forEach(p => {
+                p.wordsList.forEach(w => {
+                    if (w.length > longestW.length) longestW = { word: w, length: w.length, player: p.player };
+                    const diff = calculateWordDifficulty(w, cachedGlobalWordCounts);
+                    if (diff.score > hardestW.score) hardestW = { word: w, score: diff.score, tier: diff.tier, player: p.player };
+                });
+                p.scores.forEach((sc, rIdx) => { if (sc > highRnd.score) highRnd = { score: sc, roundLabel: CARD_ROUNDS[rIdx].label, player: p.player }; });
+                if (p.wordsList.length > mostW.count) mostW = { count: p.wordsList.length, player: p.player };
+                const last3 = (p.scores[5] || 0) + (p.scores[6] || 0) + (p.scores[7] || 0);
+                if (last3 > clutch.pts) clutch = { pts: last3, player: p.player };
+                if ((p.firstOutCount || 0) > speedster.count) speedster = { count: p.firstOutCount || 0, player: p.player };
+            });
+
+            document.getElementById('summary-fun-stats-grid').innerHTML = `
+                <div class="p-3.5 rounded-xl bg-purple-50/70 border border-purple-200/80 space-y-1">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-purple-700 flex items-center space-x-1"><i data-lucide="gem" class="w-3.5 h-3.5"></i><span>Hardest Word Played</span></div>
+                    <div class="text-base font-extrabold text-slate-900">${hardestW.score ? `${escapeHtml(hardestW.word.toUpperCase())} (${hardestW.score} pts • ${hardestW.tier})` : 'None recorded'}</div>
+                    <div class="text-xs text-slate-500">${hardestW.player ? `Played by ${escapeHtml(hardestW.player)}` : ''}</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-1">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-amber-700 flex items-center space-x-1"><i data-lucide="ruler" class="w-3.5 h-3.5"></i><span>Longest Word Played</span></div>
+                    <div class="text-base font-extrabold text-slate-900">${longestW.length ? `${escapeHtml(longestW.word.toUpperCase())} (${longestW.length} letters)` : 'None recorded'}</div>
+                    <div class="text-xs text-slate-500">${longestW.player ? `Played by ${escapeHtml(longestW.player)}` : ''}</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-brand-50/70 border border-brand-200/80 space-y-1">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-brand-700 flex items-center space-x-1"><i data-lucide="zap" class="w-3.5 h-3.5"></i><span>Biggest Single Round</span></div>
+                    <div class="text-base font-extrabold text-slate-900">${highRnd.score} pts (${highRnd.roundLabel || '-'})</div>
+                    <div class="text-xs text-slate-500">${highRnd.player ? `Scored by ${escapeHtml(highRnd.player)}` : ''}</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-1">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 flex items-center space-x-1"><i data-lucide="flag" class="w-3.5 h-3.5"></i><span>Fastest Closer (1st Out)</span></div>
+                    <div class="text-base font-extrabold text-slate-900">${speedster.count > 0 ? `${speedster.count} Round${speedster.count === 1 ? '' : 's'} Out First` : 'None recorded'}</div>
+                    <div class="text-xs text-slate-500">${speedster.count > 0 ? `Led by ${escapeHtml(speedster.player)}` : ''}</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-emerald-50/40 border border-emerald-200/60 space-y-1">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 flex items-center space-x-1"><i data-lucide="flame" class="w-3.5 h-3.5"></i><span>Strongest Final Stretch</span></div>
+                    <div class="text-base font-extrabold text-slate-900">${clutch.pts >= 0 ? `${clutch.pts} pts in Rounds 6–8` : '-'}</div>
+                    <div class="text-xs text-slate-500">${clutch.player ? `${escapeHtml(clutch.player)} closed strong` : ''}</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-100/80 border border-slate-200 space-y-1">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-700 flex items-center space-x-1"><i data-lucide="book-open" class="w-3.5 h-3.5"></i><span>Wordsmith Award</span></div>
+                    <div class="text-base font-extrabold text-slate-900">${mostW.count} Total Words</div>
+                    <div class="text-xs text-slate-500">${mostW.player ? `Played by ${escapeHtml(mostW.player)}` : ''}</div>
+                </div>
+            `;
+
+            document.getElementById('summary-recap-tbody').innerHTML = ranked.map(p => `
+                <tr>
+                    <td class="p-3 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(p.player)}</td>
+                    ${p.scores.map(sc => `<td class="p-2 text-center text-slate-600">${sc}</td>`).join('')}
+                    <td class="p-2 text-center font-bold text-amber-600">${p.longestCount}</td>
+                    <td class="p-2 text-center font-bold text-emerald-600">${p.firstOutCount || 0}</td>
+                    <td class="p-3 text-right font-extrabold text-brand-700">${p.total}</td>
+                </tr>
+            `).join('');
+        }
+
+        // === 6. DASHBOARD, TROPHIES & LINEUP / MATCHUP ANALYTICS ===
+        function computeFilteredPlayerLegendaryMap(filteredRows) {
+            const legendaryCounts = {};
+            filteredRows.forEach(g => {
+                if (!g.words || typeof g.words !== 'string') return;
+                if (!legendaryCounts[g.player]) legendaryCounts[g.player] = 0;
+                g.words.split(',').map(w => w.trim().toLowerCase()).filter(Boolean).forEach(w => {
+                    if (calculateWordDifficulty(w, cachedGlobalWordCounts).tier === 'Legendary') {
+                        legendaryCounts[g.player] += 1;
+                    }
+                });
+            });
+            return legendaryCounts;
+        }
+
+        function sortDashboardPlayers(colKey) {
+            if (dashPlayerSortKey === colKey) {
+                dashPlayerSortDir = dashPlayerSortDir === 'desc' ? 'asc' : 'desc';
+            } else {
+                dashPlayerSortKey = colKey;
+                dashPlayerSortDir = colKey === 'name' ? 'asc' : 'desc';
+            }
+            renderAllPlayersDashboardTable();
+        }
+
+        function renderAllPlayersDashboardTable() {
+            const tbody = document.getElementById('all-players-tbody');
+            if (!tbody) return;
+
+            document.querySelectorAll('.js-dash-sort-ind').forEach(sp => {
+                sp.innerText = sp.getAttribute('data-col') === dashPlayerSortKey ? (dashPlayerSortDir === 'desc' ? '▼' : '▲') : '';
+            });
+
+            if (!cachedDashboardPlayers.length) {
+                tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-xs text-slate-400 italic">No player data for this period.</td></tr>';
+                return;
+            }
+
+            const sorted = [...cachedDashboardPlayers].sort((a, b) => {
+                if (dashPlayerSortKey === 'name') {
+                    const cmp = a.name.localeCompare(b.name);
+                    return dashPlayerSortDir === 'asc' ? cmp : -cmp;
+                }
+                const diff = (a[dashPlayerSortKey] || 0) - (b[dashPlayerSortKey] || 0);
+                return dashPlayerSortDir === 'desc' ? -diff : diff;
+            });
+
+            tbody.innerHTML = sorted.map(p => `
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                    <td class="p-3.5 font-bold text-slate-800">
+                        <button onclick="openPlayerSpotlight('${escapeJsArg(p.name)}')" class="text-left font-bold text-brand-700 hover:text-brand-900 hover:underline flex items-center space-x-1">
+                            <span>${escapeHtml(p.name)}</span>
+                        </button>
+                    </td>
+                    <td class="p-3.5 text-center font-semibold text-slate-600">${p.games}</td>
+                    <td class="p-3.5 text-center font-bold text-emerald-700">${p.wins}</td>
+                    <td class="p-3.5 text-center font-semibold text-slate-600">${p.winRate}%</td>
+                    <td class="p-3.5 text-center font-extrabold text-brand-600">${p.avgScore}</td>
+                    <td class="p-3.5 text-center font-bold text-amber-600">${p.highestScore}</td>
+                    <td class="p-3.5 text-center font-semibold text-slate-600">${p.longestWords}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderDashboard() {
+            const rows = getFilteredHistory();
+            const isAllYears = selectedYearFilter === 'ALL';
+
+            document.getElementById('dashboard-trophy-title').innerText = isAllYears ? 'All-Time Trophy Case' : `${selectedYearFilter} Trophy Case`;
+            document.getElementById('dashboard-trophy-subtitle').innerText = isAllYears
+                ? 'Current record holders across all recorded matches'
+                : `Season record holders for ${selectedYearFilter}`;
+            document.getElementById('stat-high-label').innerText = isAllYears ? 'All-Time High' : `${selectedYearFilter} High`;
+
+            const gamesByKey = {};
+            rows.forEach(g => {
+                const key = getNormalizedGameKey(g.date);
+                if (!gamesByKey[key]) gamesByKey[key] = [];
+                gamesByKey[key].push(g);
+            });
+            document.getElementById('stat-total-games').innerText = Object.keys(gamesByKey).length;
+
+            let highGameScore = 0, totalScoreSum = 0;
+            const playerStatsMap = {};
+            const topRoundHighs = CARD_ROUNDS.map(() => ({ player: 'N/A', score: 0 }));
+            const roundSums = CARD_ROUNDS.map(() => ({ sum: 0, count: 0 }));
+            let bestSingleRound = { player: '-', score: 0, roundLabel: '-' };
+            const legendaryByPlayer = computeFilteredPlayerLegendaryMap(rows);
+
+            const winsMap = {};
+            Object.values(gamesByKey).forEach(group => {
+                const maxSc = Math.max(...group.map(p => p.total || 0));
+                if (maxSc > 0) {
+                    group.filter(p => (p.total || 0) === maxSc).forEach(w => {
+                        winsMap[w.player] = (winsMap[w.player] || 0) + 1;
+                    });
+                }
+            });
+
+            rows.forEach(g => {
+                totalScoreSum += g.total;
+                if (g.total > highGameScore) highGameScore = g.total;
+
+                if (!playerStatsMap[g.player]) {
+                    playerStatsMap[g.player] = { games: 0, totalScore: 0, highestScore: 0, longestWords: 0, r10Sum: 0, r10Cnt: 0 };
+                }
+                const st = playerStatsMap[g.player];
+                st.games += 1;
+                st.totalScore += g.total;
+                if (g.total > st.highestScore) st.highestScore = g.total;
+                st.longestWords += (g.longestCount || 0);
+                if (g.scores?.[7] !== undefined) { st.r10Sum += (Number(g.scores[7]) || 0); st.r10Cnt += 1; }
+
+                CARD_ROUNDS.forEach((rnd, rIdx) => {
+                    const sc = g.scores?.[rIdx];
+                    if (sc !== undefined) {
+                        const numSc = Number(sc) || 0;
+                        roundSums[rIdx].sum += numSc;
+                        roundSums[rIdx].count += 1;
+                        if (numSc > topRoundHighs[rIdx].score) topRoundHighs[rIdx] = { player: g.player, score: numSc };
+                        if (numSc > bestSingleRound.score) bestSingleRound = { player: g.player, score: numSc, roundLabel: rnd.label };
+                    }
+                });
+            });
+
+            document.getElementById('stat-total-players').innerText = Object.keys(playerStatsMap).length;
+            document.getElementById('stat-all-time-high').innerText = highGameScore;
+            document.getElementById('stat-avg-score').innerText = rows.length ? Math.round(totalScoreSum / rows.length) : 0;
+
+            cachedDashboardPlayers = Object.keys(playerStatsMap).map(name => {
+                const st = playerStatsMap[name];
+                const wins = winsMap[name] || 0;
+                return {
+                    name,
+                    games: st.games,
+                    wins,
+                    winRate: st.games ? Math.round((wins / st.games) * 100) : 0,
+                    avgScore: Math.round(st.totalScore / st.games),
+                    exactAvg: st.totalScore / st.games,
+                    highestScore: st.highestScore,
+                    longestWords: st.longestWords,
+                    legendaryWords: legendaryByPlayer[name] || 0,
+                    avgRound10: st.r10Cnt ? (st.r10Sum / st.r10Cnt).toFixed(1) : '0.0'
+                };
+            });
+
+            renderDashboardTrophies(cachedDashboardPlayers, bestSingleRound);
+
+            const top5Games = [...rows].sort((a, b) => b.total - a.total).slice(0, 5);
+            document.getElementById('top-5-games-list').innerHTML = top5Games.length ? top5Games.map((item, idx) => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="flex items-center space-x-3">
+                        <span class="w-6 h-6 rounded-full bg-amber-400 text-brand-900 font-extrabold flex items-center justify-center text-xs">#${idx + 1}</span>
+                        <div>
+                            <button onclick="openPlayerSpotlight('${escapeJsArg(item.player)}')" class="font-bold text-sm text-slate-800 hover:text-brand-600 hover:underline text-left">${escapeHtml(item.player)}</button>
+                            <div class="text-[11px] text-slate-400">${item.date}</div>
+                        </div>
+                    </div>
+                    <span class="text-base font-extrabold text-brand-600">${item.total} pts</span>
+                </div>
+            `).join('') : '<div class="text-xs text-slate-400 italic py-3 text-center">No games recorded for this period.</div>';
+
+            document.getElementById('top-round-scores-list').innerHTML = CARD_ROUNDS.map((round, rIdx) => `
+                <div class="p-3 bg-slate-50 border border-slate-100 rounded-xl space-y-1">
+                    <div class="text-[11px] font-bold uppercase text-slate-400">${round.label}</div>
+                    <div class="flex justify-between items-baseline">
+                        <span class="text-sm font-bold text-slate-800 truncate">${escapeHtml(topRoundHighs[rIdx].player)}</span>
+                        <span class="text-sm font-extrabold text-amber-600">${topRoundHighs[rIdx].score} pts</span>
+                    </div>
+                </div>
+            `).join('');
+
+            const avgValues = roundSums.map(r => r.count ? r.sum / r.count : 0);
+            const maxCurveAvg = Math.max(1, ...avgValues);
+            document.getElementById('round-curve-grid').innerHTML = CARD_ROUNDS.map((round, rIdx) => {
+                const avg = avgValues[rIdx];
+                const barPct = Math.round((avg / maxCurveAvg) * 100);
+                return `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-center space-y-1.5">
+                        <div class="text-[11px] font-bold uppercase text-slate-400">${round.cards} Cards</div>
+                        <div class="text-base font-extrabold text-emerald-700">${avg.toFixed(1)} <span class="text-[10px] font-normal text-slate-400">avg</span></div>
+                        <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div class="h-full bg-emerald-500 rounded-full" style="width:${barPct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            renderAllPlayersDashboardTable();
+            renderLineupAndMatchupSection(gamesByKey, cachedDashboardPlayers);
+        }
+
+        function renderDashboardTrophies(list, bestSingleRound) {
+            const grid = document.getElementById('dashboard-trophy-grid');
+            if (!grid) return;
+            if (!list.length) {
+                grid.innerHTML = `<div class="col-span-full text-xs text-brand-100/70 italic py-2">Play and record games to unlock trophies!</div>`;
+                return;
+            }
+
+            const minGames = selectedYearFilter === 'ALL' ? 5 : 2;
+            const qualified = list.filter(p => p.games >= minGames);
+            const pool = qualified.length ? qualified : list;
+
+            const mostLeg = [...list].sort((a, b) => b.legendaryWords - a.legendaryWords)[0];
+            const mostLW = [...list].sort((a, b) => b.longestWords - a.longestWords)[0];
+            const mostGames = [...list].sort((a, b) => b.games - a.games)[0];
+            const highRoller = [...list].sort((a, b) => b.highestScore - a.highestScore)[0];
+            const winChamp = [...pool].sort((a, b) => b.winRate - a.winRate || b.wins - a.wins)[0];
+            const closer = [...pool].sort((a, b) => parseFloat(b.avgRound10) - parseFloat(a.avgRound10))[0];
+
+            const trophies = [
+                { icon: 'gem', title: 'Most Legendary Words', holder: mostLeg?.legendaryWords > 0 ? mostLeg.name : '-', detail: mostLeg?.legendaryWords > 0 ? `${mostLeg.legendaryWords} Legendary word${mostLeg.legendaryWords === 1 ? '' : 's'}` : '0 Legendary words yet' },
+                { icon: 'award', title: 'Most Longest Words', holder: mostLW.name, detail: `${mostLW.longestWords} LW bonuses` },
+                { icon: 'calendar-check', title: 'Most Games Played', holder: mostGames.name, detail: `${mostGames.games} matches played` },
+                { icon: 'zap', title: 'Highest Single Round', holder: bestSingleRound.player, detail: `${bestSingleRound.score} pts (${bestSingleRound.roundLabel})` },
+                { icon: 'crown', title: 'Season High Game', holder: highRoller.name, detail: `${highRoller.highestScore} pts record` },
+                { icon: 'medal', title: 'Highest Win Rate', holder: winChamp.name, detail: `${winChamp.winRate}% (${winChamp.wins}/${winChamp.games} wins)` },
+                { icon: 'flame', title: '10-Card Closer', holder: closer.name, detail: `${closer.avgRound10} avg pts in R8` }
+            ];
+
+            grid.innerHTML = trophies.map(t => `
+                <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-xl p-3.5 flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0"><i data-lucide="${t.icon}" class="w-5 h-5"></i></div>
+                    <div class="min-w-0">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300">${t.title}</div>
+                        <div class="font-extrabold text-base text-white truncate">${escapeHtml(t.holder)}</div>
+                        <div class="text-xs text-brand-100/80 truncate">${escapeHtml(t.detail)}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleMatchupPlayer(playerName) {
+            const idx = selectedMatchupPlayers.indexOf(playerName);
+            if (idx >= 0) selectedMatchupPlayers.splice(idx, 1);
+            else selectedMatchupPlayers.push(playerName);
+            renderDashboard();
+            lucide.createIcons();
+        }
+
+        function setMatchupExactMode(exact) {
+            matchupExactMode = exact;
+            renderDashboard();
+            lucide.createIcons();
+        }
+
+        function clearMatchupSelection() {
+            selectedMatchupPlayers = [];
+            renderDashboard();
+            lucide.createIcons();
+        }
+
+        function loadPresetLineup(encodedPlayers, exact) {
+            selectedMatchupPlayers = encodedPlayers.split('||').filter(Boolean);
+            matchupExactMode = exact;
+            renderDashboard();
+            lucide.createIcons();
+        }
+
+        function renderLineupAndMatchupSection(gamesByKey, playerSummaryList) {
+            const allGames = Object.values(gamesByKey).filter(g => g.length >= 2);
+            const activePlayers = [...playerSummaryList].sort((a, b) => a.name.localeCompare(b.name)).map(p => p.name);
+            selectedMatchupPlayers = selectedMatchupPlayers.filter(p => activePlayers.includes(p));
+
+            const subBtn = document.getElementById('btn-matchup-subset');
+            const exBtn = document.getElementById('btn-matchup-exact');
+            const clrBtn = document.getElementById('btn-matchup-clear');
+            if (subBtn && exBtn) {
+                subBtn.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${!matchupExactMode ? 'bg-brand-600 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'}`;
+                exBtn.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${matchupExactMode ? 'bg-brand-600 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'}`;
+            }
+            if (clrBtn) clrBtn.classList.toggle('hidden', selectedMatchupPlayers.length === 0);
+
+            const chipsEl = document.getElementById('matchup-player-chips');
+            chipsEl.innerHTML = activePlayers.map(name => {
+                const selected = selectedMatchupPlayers.includes(name);
+                const cls = selected
+                    ? 'bg-brand-600 text-white border-brand-700 shadow-sm'
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-brand-400';
+                return `<button onclick="toggleMatchupPlayer('${escapeJsArg(name)}')" class="px-3 py-1.5 rounded-full text-xs font-bold border transition-all flex items-center space-x-1 ${cls}">
+                    <span>${escapeHtml(name)}</span>
+                </button>`;
+            }).join('');
+
+            const resultsEl = document.getElementById('matchup-explorer-results');
+            if (selectedMatchupPlayers.length < 2) {
+                resultsEl.innerHTML = `<div class="text-xs text-slate-500 bg-white rounded-xl p-3.5 border border-dashed border-slate-300 text-center">Select at least <strong>2 players</strong> above (or click any lineup/pairing below) to see their shared game stats, win rates, and score deltas.</div>`;
+            } else {
+                const matchedGames = allGames.filter(group => {
+                    const roster = new Set(group.map(r => r.player));
+                    if (matchupExactMode && roster.size !== selectedMatchupPlayers.length) return false;
+                    return selectedMatchupPlayers.every(p => roster.has(p));
+                });
+
+                if (!matchedGames.length) {
+                    resultsEl.innerHTML = `<div class="text-xs text-amber-800 bg-amber-50 rounded-xl p-3.5 border border-amber-200 text-center">No ${matchupExactMode ? 'exact-table' : 'shared'} games found with <strong>${escapeHtml(selectedMatchupPlayers.join(', '))}</strong> in this season.</div>`;
+                } else {
+                    const overallAvgMap = {};
+                    playerSummaryList.forEach(p => { overallAvgMap[p.name] = p.exactAvg; });
+
+                    let combinedTableScore = 0, highestMatchTotal = 0;
+                    const breakdown = {};
+                    selectedMatchupPlayers.forEach(p => { breakdown[p] = { wins: 0, scoreSum: 0, high: 0, rankSum: 0 }; });
+
+                    matchedGames.forEach(group => {
+                        const sorted = [...group].sort((a, b) => (b.total || 0) - (a.total || 0));
+                        const maxSc = sorted[0].total || 0;
+                        const matchSum = group.reduce((s, r) => s + (r.total || 0), 0);
+                        combinedTableScore += matchSum;
+                        if (matchSum > highestMatchTotal) highestMatchTotal = matchSum;
+
+                        selectedMatchupPlayers.forEach(p => {
+                            const entry = group.find(r => r.player === p);
+                            if (!entry) return;
+                            const st = breakdown[p];
+                            st.scoreSum += entry.total || 0;
+                            if ((entry.total || 0) > st.high) st.high = entry.total || 0;
+                            if ((entry.total || 0) === maxSc && maxSc > 0) st.wins += 1;
+                            const rank = sorted.findIndex(r => (r.total || 0) === (entry.total || 0)) + 1;
+                            st.rankSum += rank;
+                        });
+                    });
+
+                    const n = matchedGames.length;
+                    const rowsHtml = selectedMatchupPlayers
+                        .map(p => {
+                            const st = breakdown[p];
+                            const avg = st.scoreSum / n;
+                            const delta = avg - (overallAvgMap[p] || avg);
+                            const deltaStr = (delta >= 0 ? '+' : '') + delta.toFixed(1);
+                            const deltaCls = delta >= 0.5 ? 'text-emerald-600' : (delta <= -0.5 ? 'text-rose-600' : 'text-slate-400');
+                            return {
+                                name: p,
+                                wins: st.wins,
+                                winPct: Math.round((st.wins / n) * 100),
+                                avg: Math.round(avg),
+                                deltaStr,
+                                deltaCls,
+                                high: st.high,
+                                avgPlace: (st.rankSum / n).toFixed(1)
+                            };
+                        })
+                        .sort((a, b) => b.wins - a.wins || b.avg - a.avg)
+                        .map(r => `
+                            <tr class="border-t border-slate-100">
+                                <td class="p-2.5 font-bold text-slate-800">${escapeHtml(r.name)}</td>
+                                <td class="p-2.5 text-center font-bold text-emerald-700">${r.wins} <span class="text-[11px] font-normal text-slate-400">(${r.winPct}%)</span></td>
+                                <td class="p-2.5 text-center font-extrabold text-brand-700">${r.avg} <span class="text-[10px] font-bold ${r.deltaCls}">(${r.deltaStr})</span></td>
+                                <td class="p-2.5 text-center font-bold text-amber-600">${r.high}</td>
+                                <td class="p-2.5 text-center font-semibold text-slate-600">#${r.avgPlace}</td>
+                            </tr>
+                        `).join('');
+
+                    resultsEl.innerHTML = `
+                        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden space-y-2">
+                            <div class="px-3.5 py-2.5 bg-brand-50/70 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span class="font-extrabold text-brand-900">${n} Shared Game${n === 1 ? '' : 's'} (${matchupExactMode ? 'Exact Lineup' : 'All Games Together'})</span>
+                                <span class="text-slate-600">Avg Table Total: <strong>${Math.round(combinedTableScore / n)} pts</strong> • Peak Match: <strong>${highestMatchTotal} pts</strong></span>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse text-xs">
+                                    <thead>
+                                        <tr class="bg-slate-50 text-[10px] font-bold uppercase text-slate-500">
+                                            <th class="p-2.5">Player</th>
+                                            <th class="p-2.5 text-center">Wins Together</th>
+                                            <th class="p-2.5 text-center">Avg Score (vs Overall)</th>
+                                            <th class="p-2.5 text-center">High Score</th>
+                                            <th class="p-2.5 text-center">Avg Finish</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>${rowsHtml}</tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
+            const lineupMap = {};
+            allGames.forEach(group => {
+                const sortedNames = [...new Set(group.map(r => r.player))].sort();
+                if (sortedNames.length < 2) return;
+                const key = sortedNames.join('||');
+                if (!lineupMap[key]) lineupMap[key] = { players: sortedNames, games: 0, wins: {} };
+                lineupMap[key].games += 1;
+                const maxSc = Math.max(...group.map(r => r.total || 0));
+                if (maxSc > 0) {
+                    group.filter(r => (r.total || 0) === maxSc).forEach(w => {
+                        lineupMap[key].wins[w.player] = (lineupMap[key].wins[w.player] || 0) + 1;
+                    });
+                }
+            });
+
+            const frequentLineups = Object.values(lineupMap).sort((a, b) => b.games - a.games).slice(0, 5);
+            document.getElementById('frequent-lineups-list').innerHTML = frequentLineups.length ? frequentLineups.map(l => {
+                const topLeader = Object.entries(l.wins).sort((a, b) => b[1] - a[1])[0];
+                const leaderBadge = topLeader ? `Leader: ${topLeader[0]} (${topLeader[1]}W)` : 'No wins yet';
+                return `
+                    <button onclick="loadPresetLineup('${escapeJsArg(l.players.join('||'))}', true)" class="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-brand-50/60 border border-slate-200/80 transition-colors flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="font-bold text-xs text-slate-800 truncate">${escapeHtml(l.players.join(', '))}</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(leaderBadge)}</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-brand-100 text-brand-800 shrink-0">${l.games}x</span>
+                    </button>
+                `;
+            }).join('') : '<div class="text-xs text-slate-400 italic py-3 text-center">Not enough multi-player games yet.</div>';
+
+            const pairMap = {};
+            allGames.forEach(group => {
+                const unique = [...new Set(group.map(r => r.player))].sort();
+                const scoreByP = {};
+                group.forEach(r => { scoreByP[r.player] = r.total || 0; });
+                for (let i = 0; i < unique.length; i++) {
+                    for (let j = i + 1; j < unique.length; j++) {
+                        const p1 = unique[i], p2 = unique[j];
+                        const key = `${p1}||${p2}`;
+                        if (!pairMap[key]) pairMap[key] = { p1, p2, games: 0, w1: 0, w2: 0 };
+                        pairMap[key].games += 1;
+                        if (scoreByP[p1] > scoreByP[p2]) pairMap[key].w1 += 1;
+                        else if (scoreByP[p2] > scoreByP[p1]) pairMap[key].w2 += 1;
+                    }
+                }
+            });
+
+            const topPairs = Object.values(pairMap).sort((a, b) => b.games - a.games).slice(0, 5);
+            document.getElementById('top-pairings-list').innerHTML = topPairs.length ? topPairs.map(pr => `
+                <button onclick="loadPresetLineup('${escapeJsArg(`${pr.p1}||${pr.p2}`)}', false)" class="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200/80 transition-colors flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="font-bold text-xs text-slate-800 truncate">${escapeHtml(pr.p1)} vs ${escapeHtml(pr.p2)}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">Head-to-head edge: <strong>${pr.w1}</strong> – <strong>${pr.w2}</strong></div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-900 shrink-0">${pr.games} games</span>
+                </button>
+            `).join('') : '<div class="text-xs text-slate-400 italic py-3 text-center">Not enough head-to-head games yet.</div>';
+        }
+
+        // === 7. WORD ANALYTICS & DIFFICULTY BREAKDOWN ===
+        function renderWordAnalytics() {
+            const rows = getFilteredHistory();
+            const seasonWordCounts = {};
+            const seasonWordPlayers = {};
+            const longestWordsRecords = [];
+            const playerWordData = {};
+            const parsedEntries = [];
+            let totalWords = 0;
+
+            rows.forEach(g => {
+                if (!g.words || typeof g.words !== 'string') return;
+                const wordsArray = g.words.split(',').map(w => w.trim().toLowerCase()).filter(Boolean);
+                if (!wordsArray.length) return;
+
+                parsedEntries.push({ player: g.player, date: g.date, words: wordsArray });
+                if (!playerWordData[g.player]) {
+                    playerWordData[g.player] = {
+                        totalWords: 0, totalChars: 0, totalBaseCardPts: 0, totalDifficulty: 0,
+                        legendaryCount: 0,
+                        tierCounts: { Legendary: 0, Epic: 0, Rare: 0, Common: 0 },
+                        wordFreq: {}, wordsPlayedList: []
+                    };
+                }
+                const pStats = playerWordData[g.player];
+
+                wordsArray.forEach(w => {
+                    totalWords += 1;
+                    seasonWordCounts[w] = (seasonWordCounts[w] || 0) + 1;
+                    if (!seasonWordPlayers[w]) seasonWordPlayers[w] = new Set();
+                    seasonWordPlayers[w].add(g.player);
+
+                    pStats.totalWords += 1;
+                    pStats.totalChars += w.length;
+                    pStats.totalBaseCardPts += getWordBaseCardPoints(w);
+                    pStats.wordFreq[w] = (pStats.wordFreq[w] || 0) + 1;
+                    pStats.wordsPlayedList.push(w);
+                    longestWordsRecords.push({ word: w, length: w.length, player: g.player, date: g.date });
+                });
+            });
+
+            const uniqueKeys = Object.keys(seasonWordCounts);
+
+            const difficultyByWord = {};
+            uniqueKeys.forEach(w => { difficultyByWord[w] = calculateWordDifficulty(w, cachedGlobalWordCounts); });
+
+            const allTierTotals = { Legendary: 0, Epic: 0, Rare: 0, Common: 0 };
+            Object.values(playerWordData).forEach(pStats => {
+                pStats.wordsPlayedList.forEach(w => {
+                    const diff = difficultyByWord[w];
+                    pStats.totalDifficulty += diff.score;
+                    if (pStats.tierCounts[diff.tier] !== undefined) {
+                        pStats.tierCounts[diff.tier] += 1;
+                        allTierTotals[diff.tier] += 1;
+                    }
+                    if (diff.tier === 'Legendary') pStats.legendaryCount += 1;
+                });
+            });
+
+            const seenHardest = new Set();
+            const difficultyRecords = [];
+            parsedEntries.forEach(entry => {
+                entry.words.forEach(w => {
+                    if (seenHardest.has(w)) return;
+                    seenHardest.add(w);
+                    const diff = difficultyByWord[w];
+                    if (diff.isCommonWord) return;
+                    difficultyRecords.push({
+                        word: w, score: diff.score, tier: diff.tier, badgeClass: diff.badgeClass,
+                        breakdown: diff.breakdown, player: entry.player
+                    });
+                });
+            });
+
+            const sortedLongest = longestWordsRecords
+                .sort((a, b) => b.length - a.length)
+                .filter((item, idx, self) => idx === self.findIndex(t => t.word === item.word && t.player === item.player))
+                .slice(0, 10);
+
+            const sortedHardest = difficultyRecords
+                .sort((a, b) => b.score - a.score || b.word.length - a.word.length)
+                .slice(0, 10);
+
+            document.getElementById('wstat-total-words').innerText = totalWords;
+            document.getElementById('wstat-unique-words').innerText = uniqueKeys.length;
+            document.getElementById('wstat-longest-word').innerHTML = sortedLongest.length ? `${renderClickableWordLink(sortedLongest[0].word.toUpperCase())} (${sortedLongest[0].length})` : 'N/A';
+            document.getElementById('wstat-longest-word-player').innerText = sortedLongest.length ? `by ${sortedLongest[0].player}` : 'No words recorded';
+            document.getElementById('wstat-hardest-word').innerHTML = sortedHardest.length ? `${renderClickableWordLink(sortedHardest[0].word.toUpperCase())} (${sortedHardest[0].score})` : 'N/A';
+            document.getElementById('wstat-hardest-word-player').innerText = sortedHardest.length ? `by ${sortedHardest[0].player} • ${sortedHardest[0].tier}` : '';
+
+            document.getElementById('hardest-words-list').innerHTML = sortedHardest.length ? sortedHardest.map((item, idx) => `
+                <div class="flex items-start justify-between p-3 rounded-xl bg-slate-50 border border-slate-100 gap-2">
+                    <div class="flex items-start space-x-2.5 min-w-0 flex-1">
+                        <span class="w-6 h-6 mt-0.5 rounded-full bg-purple-600 text-white font-extrabold flex items-center justify-center text-xs shrink-0">#${idx + 1}</span>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-extrabold text-sm text-slate-800 uppercase tracking-wide">${renderClickableWordLink(item.word)}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${item.badgeClass} shrink-0">${item.tier}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-500 leading-snug mt-0.5 break-words">${escapeHtml(item.player)} • ${escapeHtml(item.breakdown)}</div>
+                        </div>
+                    </div>
+                    <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-purple-100 text-purple-800 shrink-0">${item.score} pts</span>
+                </div>
+            `).join('') : '<div class="col-span-full text-xs text-slate-400 italic py-4 text-center">No non-common words recorded for this period.</div>';
+
+            const sortedCommon = uniqueKeys
+                .map(w => ({ word: w, count: seasonWordCounts[w], playersCount: seasonWordPlayers[w].size }))
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 10);
+
+            document.getElementById('common-words-list').innerHTML = sortedCommon.length ? sortedCommon.map((item, idx) => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="flex items-center space-x-3">
+                        <span class="w-6 h-6 rounded-full bg-brand-100 text-brand-700 font-extrabold flex items-center justify-center text-xs">#${idx + 1}</span>
+                        <div>
+                            <span class="font-extrabold text-sm text-slate-800 uppercase tracking-wide">${renderClickableWordLink(item.word)}</span>
+                            <span class="text-[11px] text-slate-400 ml-2">(${item.playersCount} ${item.playersCount === 1 ? 'player' : 'players'})</span>
+                        </div>
+                    </div>
+                    <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">${item.count}x played</span>
+                </div>
+            `).join('') : '<div class="text-xs text-slate-400 italic py-4 text-center">No words recorded for this period.</div>';
+
+            document.getElementById('longest-words-list').innerHTML = sortedLongest.length ? sortedLongest.map((item, idx) => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="flex items-center space-x-3">
+                        <span class="w-6 h-6 rounded-full bg-amber-400 text-brand-900 font-extrabold flex items-center justify-center text-xs">#${idx + 1}</span>
+                        <div>
+                            <div class="font-extrabold text-sm text-slate-800 uppercase tracking-wide">${renderClickableWordLink(item.word)}</div>
+                            <div class="text-[11px] text-slate-400">${escapeHtml(item.player)} • ${item.date}</div>
+                        </div>
+                    </div>
+                    <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-brand-100 text-brand-700">${item.length} letters</span>
+                </div>
+            `).join('') : '<div class="text-xs text-slate-400 italic py-4 text-center">No words recorded for this period.</div>';
+
+            cachedPlayerWordRows = Object.keys(playerWordData).map(player => {
+                const d = playerWordData[player];
+                const uniqueP = Object.keys(d.wordFreq);
+                const fav = uniqueP.map(w => ({ word: w, count: d.wordFreq[w] })).sort((a, b) => b.count - a.count)[0];
+                const exclusives = uniqueP.filter(w => seasonWordPlayers[w]?.size === 1).sort((a, b) => difficultyByWord[b].score - difficultyByWord[a].score);
+                return {
+                    player,
+                    totalWords: d.totalWords,
+                    uniqueCount: uniqueP.length,
+                    varietyPct: d.totalWords ? Math.round((uniqueP.length / d.totalWords) * 100) : 0,
+                    legendaryCount: d.legendaryCount,
+                    tierCounts: d.tierCounts,
+                    avgWordPts: d.totalWords ? parseFloat((d.totalBaseCardPts / d.totalWords).toFixed(1)) : 0,
+                    avgDiff: d.totalWords ? parseFloat((d.totalDifficulty / d.totalWords).toFixed(1)) : 0,
+                    avgLen: d.totalWords ? parseFloat((d.totalChars / d.totalWords).toFixed(1)) : 0,
+                    favWord: fav ? `${fav.word.toUpperCase()} (${fav.count}x)` : '-',
+                    exclusiveCount: exclusives.length,
+                    sampleExclusives: exclusives.slice(0, 3).map(w => w.toUpperCase()).join(', ')
+                };
+            });
+
+            cachedDifficultyTotalWords = totalWords;
+            cachedDifficultyAllTiers = allTierTotals;
+
+            renderPlayerWordStatsTable();
+            renderDifficultyBreakdownTable();
+        }
+
+        function sortPlayerWordStats(colKey) {
+            if (playerWordSortKey === colKey) {
+                playerWordSortDir = playerWordSortDir === 'desc' ? 'asc' : 'desc';
+            } else {
+                playerWordSortKey = colKey;
+                playerWordSortDir = colKey === 'player' ? 'asc' : 'desc';
+            }
+            renderPlayerWordStatsTable();
+        }
+
+        function renderPlayerWordStatsTable() {
+            const tbody = document.getElementById('player-word-stats-tbody');
+            if (!tbody) return;
+            document.querySelectorAll('.js-sort-ind').forEach(sp => {
+                sp.innerText = sp.getAttribute('data-col') === playerWordSortKey ? (playerWordSortDir === 'desc' ? '▼' : '▲') : '';
+            });
+            if (!cachedPlayerWordRows.length) {
+                tbody.innerHTML = '<tr><td colspan="10" class="p-4 text-center text-xs text-slate-400 italic">No player word data recorded for this period.</td></tr>';
+                return;
+            }
+            const sorted = [...cachedPlayerWordRows].sort((a, b) => {
+                if (playerWordSortKey === 'player') {
+                    const cmp = a.player.localeCompare(b.player);
+                    return playerWordSortDir === 'asc' ? cmp : -cmp;
+                }
+                const diff = (a[playerWordSortKey] || 0) - (b[playerWordSortKey] || 0);
+                return playerWordSortDir === 'desc' ? -diff : diff;
+            });
+            tbody.innerHTML = sorted.map(p => `
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                    <td class="px-2 py-2.5 font-bold text-slate-800 whitespace-nowrap">
+                        <button onclick="openPlayerSpotlight('${escapeJsArg(p.player)}')" class="text-left font-bold text-brand-700 hover:text-brand-900 hover:underline">${escapeHtml(p.player)}</button>
+                    </td>
+                    <td class="px-1.5 py-2.5 text-center font-semibold text-slate-600">${p.totalWords}</td>
+                    <td class="px-1.5 py-2.5 text-center font-extrabold text-brand-600">${p.uniqueCount}</td>
+                    <td class="px-1.5 py-2.5 text-center"><span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold ${p.varietyPct >= 80 ? 'bg-emerald-100 text-emerald-800' : 'bg-brand-50 text-brand-700'}">${p.varietyPct}%</span></td>
+                    <td class="px-1.5 py-2.5 text-center"><span class="px-1.5 py-0.5 rounded-full text-[11px] font-extrabold ${p.legendaryCount > 0 ? 'bg-purple-600 text-white shadow-sm' : 'bg-slate-100 text-slate-500'}">${p.legendaryCount}</span></td>
+                    <td class="px-1.5 py-2.5 text-center font-bold text-amber-700">${p.avgWordPts.toFixed(1)}</td>
+                    <td class="px-1.5 py-2.5 text-center"><span class="px-1.5 py-0.5 rounded-full text-[11px] font-extrabold bg-purple-100 text-purple-800">${p.avgDiff.toFixed(1)}</span></td>
+                    <td class="px-1.5 py-2.5 text-center font-semibold text-slate-600">${p.avgLen.toFixed(1)}</td>
+                    <td class="px-2 py-2.5 font-bold text-[11px] text-amber-700 whitespace-nowrap">${escapeHtml(p.favWord)}</td>
+                    <td class="px-2 py-2.5 text-[11px] text-slate-600 leading-snug">
+                        <span class="font-bold text-slate-800">${p.exclusiveCount} unique</span>
+                        ${p.sampleExclusives ? `<span class="text-slate-400 block">(${escapeHtml(p.sampleExclusives)}${p.exclusiveCount > 3 ? '...' : ''})</span>` : ''}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function sortDifficultyBreakdown(colKey) {
+            if (difficultySortKey === colKey) {
+                difficultySortDir = difficultySortDir === 'desc' ? 'asc' : 'desc';
+            } else {
+                difficultySortKey = colKey;
+                difficultySortDir = colKey === 'player' ? 'asc' : 'desc';
+            }
+            renderDifficultyBreakdownTable();
+        }
+
+        function formatTierCell(count, total, pillClass) {
+            const pct = total > 0 ? ((count / total) * 100).toFixed(1) : '0.0';
+            return count > 0 && pillClass
+                ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold ${pillClass}">${count}</span> <span class="text-[10px] text-slate-400">(${pct}%)</span>`
+                : `<span class="font-bold text-slate-700">${count}</span> <span class="text-[10px] text-slate-400">(${pct}%)</span>`;
+        }
+
+        function renderDifficultyBreakdownTable() {
+            const tbody = document.getElementById('difficulty-breakdown-tbody');
+            if (!tbody) return;
+
+            document.querySelectorAll('.js-tier-sort-ind').forEach(sp => {
+                sp.innerText = sp.getAttribute('data-col') === difficultySortKey ? (difficultySortDir === 'desc' ? '▼' : '▲') : '';
+            });
+
+            const totalAllWords = cachedDifficultyTotalWords;
+            const allTiers = cachedDifficultyAllTiers;
+            const playerRows = cachedPlayerWordRows;
+
+            if (!totalAllWords || !playerRows.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-xs text-slate-400 italic">No word difficulty data recorded for this period.</td></tr>';
+                return;
+            }
+
+            const summaryRow = `
+                <tr class="bg-brand-50/80 border-b-2 border-brand-200 font-semibold">
+                    <td class="px-3 py-3 font-extrabold text-brand-900 whitespace-nowrap">All Players</td>
+                    <td class="px-2 py-3 text-center font-extrabold text-brand-900">${totalAllWords}</td>
+                    <td class="px-2 py-3 text-center whitespace-nowrap">${formatTierCell(allTiers.Legendary, totalAllWords, 'bg-purple-600 text-white')}</td>
+                    <td class="px-2 py-3 text-center whitespace-nowrap">${formatTierCell(allTiers.Epic, totalAllWords, 'bg-amber-400 text-brand-900')}</td>
+                    <td class="px-2 py-3 text-center whitespace-nowrap">${formatTierCell(allTiers.Rare, totalAllWords, 'bg-slate-200 text-slate-800 border border-slate-300')}</td>
+                    <td class="px-2 py-3 text-center whitespace-nowrap">${formatTierCell(allTiers.Common, totalAllWords, '')}</td>
+                </tr>
+            `;
+
+            const sortedPlayers = [...playerRows].sort((a, b) => {
+                if (difficultySortKey === 'player') {
+                    const cmp = a.player.localeCompare(b.player);
+                    return difficultySortDir === 'asc' ? cmp : -cmp;
+                }
+                const valA = difficultySortKey === 'totalWords' ? a.totalWords : (a.tierCounts[difficultySortKey] || 0);
+                const valB = difficultySortKey === 'totalWords' ? b.totalWords : (b.tierCounts[difficultySortKey] || 0);
+                const diff = valA - valB;
+                return difficultySortDir === 'desc' ? -diff : diff;
+            });
+
+            const playerRowsHtml = sortedPlayers.map(p => {
+                const tc = p.tierCounts;
+                return `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="px-3 py-2.5 font-bold text-slate-800 whitespace-nowrap">
+                            <button onclick="openPlayerSpotlight('${escapeJsArg(p.player)}')" class="text-left font-bold text-brand-700 hover:text-brand-900 hover:underline">${escapeHtml(p.player)}</button>
+                        </td>
+                        <td class="px-2 py-2.5 text-center font-bold text-slate-700">${p.totalWords}</td>
+                        <td class="px-2 py-2.5 text-center whitespace-nowrap">${formatTierCell(tc.Legendary, p.totalWords, tc.Legendary > 0 ? 'bg-purple-600 text-white' : '')}</td>
+                        <td class="px-2 py-2.5 text-center whitespace-nowrap">${formatTierCell(tc.Epic, p.totalWords, tc.Epic > 0 ? 'bg-amber-400 text-brand-900' : '')}</td>
+                        <td class="px-2 py-2.5 text-center whitespace-nowrap">${formatTierCell(tc.Rare, p.totalWords, tc.Rare > 0 ? 'bg-slate-200 text-slate-800 border border-slate-300' : '')}</td>
+                        <td class="px-2 py-2.5 text-center whitespace-nowrap">${formatTierCell(tc.Common, p.totalWords, '')}</td>
+                    </tr>
+                `;
+            }).join('');
+            tbody.innerHTML = summaryRow + playerRowsHtml;
+        }
+
+        // === 8. GAME HISTORY (SORTABLE & SEARCHABLE) & ESCAPING ===
+        function formatHistoryWordsList(wordsStr) {
+            if (!wordsStr || typeof wordsStr !== 'string') {
+                return '<span class="text-slate-300 italic">None recorded</span>';
+            }
+            const parts = wordsStr.split(',').map(w => w.trim()).filter(Boolean);
+            if (!parts.length) return '<span class="text-slate-300 italic">None recorded</span>';
+            return parts.map(w => renderClickableWordLink(w)).join(', ');
+        }
+
+        function sortHistoryTable(colKey) {
+            if (historySortKey === colKey) {
+                historySortDir = historySortDir === 'desc' ? 'asc' : 'desc';
+            } else {
+                historySortKey = colKey;
+                historySortDir = colKey === 'player' ? 'asc' : 'desc';
+            }
+            renderHistoryTable();
+        }
+
+        function getHistorySortValue(entry, key) {
+            if (key === 'player') return entry.player || '';
+            if (key === 'date') {
+                const t = new Date(entry.date).getTime();
+                return isNaN(t) ? 0 : t;
+            }
+            if (key === 'longestCount') return entry.longestCount || 0;
+            if (key === 'total') return entry.total || 0;
+            if (key.startsWith('c')) {
+                const cardNum = parseInt(key.slice(1), 10);
+                const rIdx = cardNum - 3;
+                return entry.scores && entry.scores[rIdx] !== undefined ? Number(entry.scores[rIdx]) || 0 : -1;
+            }
+            return 0;
+        }
+
+        function renderHistoryTable() {
+            document.querySelectorAll('.js-hist-sort-ind').forEach(sp => {
+                sp.innerText = sp.getAttribute('data-col') === historySortKey ? (historySortDir === 'desc' ? '▼' : '▲') : '';
+            });
+
+            const searchInput = document.getElementById('history-search');
+            const q = searchInput ? searchInput.value.toLowerCase().trim() : '';
+
+            const filtered = q
+                ? gameHistory.filter(g =>
+                    (g.player || '').toLowerCase().includes(q) ||
+                    (g.date || '').toLowerCase().includes(q) ||
+                    (g.words || '').toLowerCase().includes(q) ||
+                    String(g.total || '').includes(q)
+                )
+                : [...gameHistory];
+
+            filtered.sort((a, b) => {
+                if (historySortKey === 'player') {
+                    const cmp = (a.player || '').localeCompare(b.player || '');
+                    return historySortDir === 'asc' ? cmp : -cmp;
+                }
+                const diff = getHistorySortValue(a, historySortKey) - getHistorySortValue(b, historySortKey);
+                return historySortDir === 'desc' ? -diff : diff;
+            });
+
+            document.getElementById('history-tbody').innerHTML = filtered.length ? filtered.map(g => `
+                <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="p-3 font-bold text-slate-800">
+                        <button onclick="openPlayerSpotlight('${escapeJsArg(g.player)}')" class="text-left font-bold text-brand-700 hover:text-brand-900 hover:underline">${escapeHtml(g.player)}</button>
+                    </td>
+                    <td class="p-3 text-xs text-slate-500 whitespace-nowrap">${g.date}</td>
+                    ${[0,1,2,3,4,5,6,7].map(i => `<td class="p-2 text-center text-xs">${g.scores[i] !== undefined ? g.scores[i] : '-'}</td>`).join('')}
+                    <td class="p-2 text-center text-xs font-semibold text-amber-600">${g.longestCount || 0}</td>
+                    <td class="p-3 text-right font-extrabold text-brand-700 text-base">${g.total}</td>
+                    <td class="p-3 text-xs text-slate-600 font-medium">${formatHistoryWordsList(g.words)}</td>
+                </tr>
+            `).join('') : '<tr><td colspan="13" class="p-4 text-center text-xs text-slate-400 italic">No matching records found.</td></tr>';
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&')
+                .replace(/</g, '<')
+                .replace(/>/g, '>')
+                .replace(/"/g, '"');
+        }
+
+        function escapeJsArg(str) {
+            return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+    </script>
+</body>
+</html>
